@@ -36,3 +36,5 @@ bld/
 .DS_Store
 Thumbs.db
 /プロジェクトに追加すべきファイル_VC用
+/参考資料/slime-vacuum-b548cbe.patch
+/AGENT.md
