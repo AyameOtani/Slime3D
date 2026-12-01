@@ -1,6 +1,7 @@
 #pragma once
 #include "Object3D.h"
 #include "GameDefinitions.h"
+#include "VacuumTool.h"
 #include "SlimeModel.h"
 
 // ***************************************************************************************
@@ -13,6 +14,7 @@
 class PlayerObject :  public Object3D
 {
 private:
+	VacuumTool m_VacuumTool;		// 吸引ツール
 	bool m_IsCameraRelativeMove;	// カメラの向きに合わせて、移動方向を変えるかどうかのフラグ
 	bool m_IsGrounded;				// 接地状態か
 	float m_MoveMaxSpeed;			// 最大速度
@@ -25,6 +27,8 @@ private:
 public:
 	PlayerObject();
 	~PlayerObject();
+
+	VacuumTool& GetVacuumTool() { return m_VacuumTool; }
 
 	void Init();
 	void Update()override;

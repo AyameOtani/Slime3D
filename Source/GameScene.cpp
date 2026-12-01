@@ -206,8 +206,15 @@ void GameScene::Initialize()
 
     // 大スライム
     Master::mpGameManager->GetSlimeManager()->SpawnSlime(spawn);
+    Master::mpGameManager->GetSlimeManager()->SpawnSlime(spawn);
+    Master::mpGameManager->GetSlimeManager()->SpawnSlime(spawn);
+    Master::mpGameManager->GetSlimeManager()->SpawnSlime(spawn);
+    Master::mpGameManager->GetSlimeManager()->SpawnSlime(spawn);
+    Master::mpGameManager->GetSlimeManager()->SpawnSlime(spawn);
+    Master::mpGameManager->GetSlimeManager()->SpawnSlime(spawn);
+    Master::mpGameManager->GetSlimeManager()->SpawnSlime(spawn);
 
-    const int SpawnNum = 250;
+    const int SpawnNum =10;
     for (int i = 0; i < SpawnNum; i++)
     {
         spawn.splitPhase = SlimeDef::SLIME_SPLIT_PHASE::PHASE_3;
@@ -220,10 +227,13 @@ void GameScene::Initialize()
 
 
 //*---------------------------------------------------------------------------------------
-//*【?】更新処理
+//*【?】カメラと吸引入力を更新してから、シーン内の個体を更新する
 //*
-//* [引数] なし
-//* [返値] なし
+//* [引数]
+//* なし
+//*
+//* [返値]
+//* なし
 //*----------------------------------------------------------------------------------------
 void GameScene::Update()
 {
@@ -253,45 +263,9 @@ void GameScene::Update()
 
 
     // --------------------------------------------
-    // 吸引処理を一旦仮でここに置く
+    // 全個体が同じ入力で更新されるよう、先にツールの状態を渡す。
     // --------------------------------------------
-    Game::SuctionInput suction{};
-    if (GetWindowActiveFlag() && (GetMouseInput() & MOUSE_INPUT_LEFT) != 0
-        && VSquareSize(cameraForward) > 0.000001f)
-    {
-        VECTOR cameraFowardNorm = VNorm(cameraForward);
-        // 一旦仮ノズル
-        // プレイヤーの少し上・少し前
-        const VECTOR grip = VAdd(m_pPlayer->GetPosition(), VGet(0.0f, 0.5f, 0.0f));
-        const VECTOR nozzle = VAdd(grip, VScale(suction.forward, 0.6f));
-
-
-        if (!Master::mpEffectManager->IsPlayingEffect3D(m_EffectHandle))
-        {
-            m_EffectHandle = Master::mpEffectManager->PlayEffect3D("Vacuum");
-            Master::mpEffectManager->SendTrigger(m_EffectHandle, -1);
-        }
-        else
-        {
-            float yaw = atan2f(cameraFowardNorm.x, cameraFowardNorm.z);
-            float pitch = atan2f(-cameraForward.y, sqrtf(cameraForward.x * cameraForward.x + cameraForward.z * cameraForward.z));
-
-            Master::mpEffectManager->SetPosEffect3D(m_EffectHandle, nozzle);
-            Master::mpEffectManager->SetRotationEffect3D(m_EffectHandle, VGet(0.0f, yaw, 0.0f));
-        }
-
-        suction.active = true;
-        suction.forward = cameraFowardNorm;
-
-        suction.nozzle = nozzle;
-    }
-    else
-    {
-        if (Master::mpEffectManager->IsPlayingEffect3D(m_EffectHandle))
-        {
-            Master::mpEffectManager->SendTrigger(m_EffectHandle, 0);
-        }
-    }
+    const auto suction = m_pPlayer->GetVacuumTool().Update(m_pPlayer->GetPosition(), cameraForward);
     Master::mpGameManager->GetSlimeManager()->SetSuction(suction);
 
 	// 基底クラスの更新処理を呼びだす
@@ -358,15 +332,22 @@ void GameScene::Draw()
 }
 
 //*---------------------------------------------------------------------------------------
-//*【?】終了処理
+//*【?】プレイヤーの吸引エフェクトを停止し、シャドウマップを解放する
 //*
-//* [引数] なし
-//* [返値] なし
+//* [引数]
+//* なし
+//*
+//* [返値]
+//* なし
 //*----------------------------------------------------------------------------------------
 void GameScene::Finalize()
 {
 	// BGM停止
 	//Master::mpSoundManager->StopBGM();
 
+    if (m_pPlayer)
+    {
+        m_pPlayer->GetVacuumTool().Stop();
+    }
     m_ShadowMap.Finalize();
 }

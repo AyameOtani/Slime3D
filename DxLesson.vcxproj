@@ -44,6 +44,7 @@
     <ClCompile Include="Source\ObjectManager.cpp" />
     <ClCompile Include="Source\Paint\StagePaint.cpp" />
     <ClCompile Include="Source\PlayerObject.cpp" />
+    <ClCompile Include="Source\VacuumTool.cpp" />
     <ClCompile Include="Source\Rendering\RendererManager.cpp" />
     <ClCompile Include="Source\Rendering\ShadowMap.cpp" />
     <ClCompile Include="Source\ResourceManager.cpp" />
@@ -88,6 +89,7 @@
     <ClInclude Include="Source\ObjectPool.h" />
     <ClInclude Include="Source\Paint\StagePaint.h" />
     <ClInclude Include="Source\PlayerObject.h" />
+    <ClInclude Include="Source\VacuumTool.h" />
     <ClInclude Include="Source\Rendering\RendererManager.h" />
     <ClInclude Include="Source\Rendering\ShadowMap.h" />
     <ClInclude Include="Source\ResourceManager.h" />

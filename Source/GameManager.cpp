@@ -37,6 +37,15 @@ GameManager::~GameManager()
 }
 
 
+//*---------------------------------------------------------------------------------------
+//*【?】シーン更新後に個体の返却と分裂を処理し、ゲーム時間を更新する
+//*
+//* [引数]
+//* なし
+//*
+//* [返値]
+//* なし
+//*----------------------------------------------------------------------------------------
 void GameManager::Update()
 {
 	// シーンの更新
@@ -44,6 +53,7 @@ void GameManager::Update()
 
 	// スライムのプール返却処理
 	Master::mpGameManager->GetSlimeManager()->ProcessReturnRequests();
+	Master::mpGameManager->GetSlimeManager()->ProcessSplits();
 
 	// 時間更新
 	Master::mpGameManager->GetTimeManager()->Update();

@@ -661,6 +661,38 @@ const std::string& Stage::GetError()const{return impl->error;}
 //*----------------------------------------------------------------------------------------
 const std::vector<BoxCollider>& Stage::GetBoxes()const{return impl->emptyBoxes;}
 
+//*---------------------------------------------------------------------------------------
+//*【?】指定した線分がステージの地形と交差するかを調べる
+//*
+//* [引数]
+//* from : 線分の始点（ワールド座標）
+//* to : 線分の終点（ワールド座標）
+//*
+//* [返値]
+//* true : 線分が地形と交差する
+//* false : 地形と交差しない、または線分が短すぎて判定できない
+//*----------------------------------------------------------------------------------------
+bool Stage::BlocksSegment(VECTOR from, VECTOR to) const
+{
+    if (VSquareSize(VSub(to, from)) < 1.0e-10f)
+    {
+        return false;
+    }
+    VECTOR lo = from, hi = from;
+    Expand(lo, hi, to);
+    bool blocked = false;
+    impl->Query(0, lo, hi, [&](int id)
+    {
+        if (blocked)
+        {
+            return;
+        }
+        const auto& p = impl->triangles[id].p;
+        blocked = HitCheck_Line_Triangle(from, to, p[0], p[1], p[2]).HitFlag != 0;
+    });
+    return blocked;
+}
+
 //*----------------------------------------------------------------------------------------
 //*【?】指定した(x, z) と高さ範囲にある床・斜面のうち、一番高い面を探索
 //*     見つかれば床の高さと、必要に応じて上向きの法線を返却

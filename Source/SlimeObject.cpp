@@ -1,4 +1,5 @@
 #include "SlimeObject.h"
+#include "VacuumTool.h"
 #include "Master.h"
 #include "Stage.h"
 
@@ -12,6 +13,7 @@ namespace
 {
 	constexpr float GROUNDED_FRICTION_COEFFICIENT = 0.86f;	// 接地時の摩擦係数
 	constexpr float AIRBORNE_FRICTION_COEFFICIENT = 0.985;	// 空中時の摩擦係数
+	constexpr float SPLIT_LANDING_STUN_TIME = 0.45f;
 	constexpr float GRAVITY = 30.0f;
 	constexpr float MAX_FALL_SPEED = 10.0f;
 	constexpr float JUMP_POWER = 10.0f;
@@ -79,10 +81,13 @@ void SlimeObject::Init(const SlimeSizeDefinition* definition, const SLIME_SPLIT_
 }
 
 //*---------------------------------------------------------------------------------------
-//*【?】更新処理
+//*【?】吸引・射出などの状態を更新し、自由に動けるときは移動と塗装を行う
 //*
-//* [引数]なし
-//* [返値]なし
+//* [引数]
+//* なし
+//*
+//* [返値]
+//* なし
 //*----------------------------------------------------------------------------------------
 void SlimeObject::Update()
 {
@@ -96,7 +101,7 @@ void SlimeObject::Update()
 	// 吸引中なら、通常の移動処理や、重力は反映させずreturn する
 	// 
 	//**********************************************************************
-	if (UpdateSmallSuction(slimes->GetSuction(), deltaTime))
+	if (UpdateVacuum(slimes->GetSuction(), deltaTime))
 	{
 		return;
 	}
@@ -179,7 +184,7 @@ void SlimeObject::Update()
 			float rayZ = nextZ + offsets[i][1] * checkRadius;
 			float floorY = 0.0f;
 
-			DrawLine3D(position, VGet(rayX, 0.0f, rayZ), GetColor(255, 0, 0));
+			//DrawLine3D(position, VGet(rayX, 0.0f, rayZ), GetColor(255, 0, 0));
 
 			if (!stage->FindFloor(rayX, rayZ, minY, maxY, floorY))
 			{
@@ -343,10 +348,22 @@ void SlimeObject::Update()
 		Master::mpEffectManager->SetPosEffect3D(handle, position);
 		Master::mpEffectManager->SetScaleEffect3D(handle, VEC_GetScalar(m_Runtime.radius * 2.5f));
 		float r = 0, g = 0, b = 0;
-		if (m_Runtime.color == 0)r = 255;
-		else if (m_Runtime.color == 1)r = 255;
-		else if (m_Runtime.color == 2)b = 255;
-		else if (m_Runtime.color == 3)g = 255;
+		if (m_Runtime.color == 0)
+		{
+			r = 255;
+		}
+		else if (m_Runtime.color == 1)
+		{
+			r = 255;
+		}
+		else if (m_Runtime.color == 2)
+		{
+			b = 255;
+		}
+		else if (m_Runtime.color == 3)
+		{
+			g = 255;
+		}
 		Master::mpEffectManager->SetColorEffect3D(handle, r, g, b, 255);
 		m_PaintCooldown = 0.1f;
 	}
@@ -422,10 +439,13 @@ void SlimeObject::RefreshVisual()
 }
 
 //*---------------------------------------------------------------------------------------
-//*【?】状態の初期化を行う（オブジェクトプール用）
+//*【?】プールから再利用する個体の移動・吸引・塗装・見た目の状態を初期化する
 //*
-//* [引数]なし
-//* [返値]なし
+//* [引数]
+//* なし
+//*
+//* [返値]
+//* なし
 //*----------------------------------------------------------------------------------------
 void SlimeObject::ResetForReuse()
 {
@@ -440,7 +460,12 @@ void SlimeObject::ResetForReuse()
 	m_Runtime.type = SLIME_TYPE::NORMAL;
 	m_Runtime.splitPhase = SLIME_SPLIT_PHASE::PHASE_0;
 	m_Runtime.isMoveDir = false;
-	m_Runtime.state = SlimeDef::SlimeState::Free;	
+	m_Runtime.state = SlimeDef::SlimeState::Free;
+	m_Runtime.groundNormal = VGet(0, 1, 0);
+	m_Runtime.actionElapsed = 0.0f;
+	m_StunTime = 0.0f;
+	m_SplitNormal = VGet(0, 0, 0);
+	m_PaintCooldown = 0.0f;
 
 
 	// 見た目リセット
@@ -478,90 +503,261 @@ void SlimeObject::SetFace(int face)
 
 
 //*---------------------------------------------------------------------------------------
-//*【?】分裂する
+//*【?】個体の状態、吸引範囲、地形の遮蔽から引き寄せられるかを判定する
 //*
-//* [引数] なし
-//* [返値] なし
-//*---------------------------------------------------------------------------------------
-void SlimeObject::ApplySplit()
+//* [引数]
+//* suction : このフレームの吸引情報
+//*
+//* [返値]
+//* true : 引き寄せ可能
+//* false : 引き寄せ不可
+//*----------------------------------------------------------------------------------------
+bool SlimeObject::CanPull(const Game::SuctionInput& suction) const
 {
-
+	const auto state = m_Runtime.state;
+	if (state != SlimeState::Free && state != SlimeState::Sucked && state != SlimeState::Stunned)
+	{
+		return false;
+	}
+	if (!VacuumTool::IsInRange(suction, GetPosition()))
+	{
+		return false;
+	}
+	const Stage* stage = Stage::Active();
+	return stage && !stage->BlocksSegment(suction.nozzle, GetPosition());
 }
 
 //*---------------------------------------------------------------------------------------
-//*【?】小スライムの吸引処理
+//*【?】吸引や飛行で使った速度と硬直時間をリセットし、通常移動に戻す
 //*
-//* [引数] 
-//* suction   : 吸引情報 
-//* deltaTime : デルタタイム
-//* 
-//* [返値] 
-//* 
-//*---------------------------------------------------------------------------------------
-bool SlimeObject::UpdateSmallSuction(const Game::SuctionInput& suction, float deltaTime)
+//* [引数]
+//* なし
+//*
+//* [返値]
+//* なし
+//*----------------------------------------------------------------------------------------
+void SlimeObject::ResumeWalking()
 {
-	using State = SlimeDef::SlimeState;
-	using Phase = SlimeDef::SLIME_SPLIT_PHASE;
-
-	constexpr float range = 8.0f;
-	constexpr float pullSpeed = 14.0f;       // 1秒あたりの移動距離
-	constexpr float captureRadius = 0.55f;
-	constexpr float cosHalfAngleSq = 0.25f; // 半角30度のcos^2
-
-	if (m_Runtime.splitPhase != Phase::PHASE_3)
-	{
-		return false;
-	}
-
-	if (m_Runtime.state != State::Free && m_Runtime.state != State::Sucked)
-	{
-		return false;
-	}
-	const VECTOR fromNozzle = VSub(GetPosition(), suction.nozzle);
-	const float distanceSq = VSquareSize(fromNozzle);
-	const float front = VDot(fromNozzle, suction.forward);
-
-	// 距離・前後・向きの3条件で、ノズル前方の円すいに入るか判定する。
-	const bool inRange = suction.active
-		&& distanceSq <= range * range
-		&& front >= 0.0f
-		&& front * front >= distanceSq * cosHalfAngleSq;
-
-	if (!inRange)
-	{
-		if (m_Runtime.state == State::Sucked)
-		{
-			m_Runtime.state = State::Free;
-			m_Runtime.velocity = VGet(0.0f, 0.0f, 0.0f);
-		}
-		return false;
-	}
-
-	m_Runtime.state = State::Sucked;
+	m_Runtime.state = SlimeState::Free;
+	m_Runtime.velocity = VGet(0, 0, 0);
+	m_Runtime.isMoveDir = false;
 	m_Runtime.isGrounded = false;
 	m_HasPaintPoint = false;
+	m_StunTime = 0.0f;
+}
 
-	if (deltaTime <= 0.0f)
+//*---------------------------------------------------------------------------------------
+//*【?】分裂した子スライムに初速を与え、飛散状態にする
+//*
+//* [引数]
+//* velocity : 飛び散る方向と速さを表す初速度
+//*
+//* [返値]
+//* なし
+//*----------------------------------------------------------------------------------------
+void SlimeObject::BeginScatter(VECTOR velocity)
+{
+	m_Runtime.state = SlimeState::Scattered;
+	m_Runtime.velocity = velocity;
+	m_Runtime.isGrounded = false;
+	m_HasPaintPoint = false;
+}
+
+//*---------------------------------------------------------------------------------------
+//*【?】保持中のスライムを、地形との衝突を考慮してノズルの先端に配置する
+//*
+//* [引数]
+//* suction : ノズルの付け根・先端の座標と向き
+//*
+//* [返値]
+//* なし
+//*----------------------------------------------------------------------------------------
+void SlimeObject::FollowNozzle(const Game::SuctionInput& suction)
+{
+	const float radius = m_Runtime.radius;
+	const VECTOR target = VAdd(suction.nozzle, VScale(suction.forward, radius));
+	VECTOR pos = suction.grip;
+	const VECTOR offset = VSub(target, pos);
+	const int steps = (std::max)(1, static_cast<int>(std::ceil(VSize(offset) / (radius * 0.5f))));
+	const VECTOR step = VScale(offset, 1.0f / steps);
+	Stage* stage = Stage::Active();
+	if (!stage)
 	{
+		return;
+	}
+	for (int i = 0; i < steps; ++i)
+	{
+		pos = VAdd(pos, step);
+		VECTOR velocity = step, wall{};
+		float impact = 0.0f, depth = 0.0f;
+		bool grounded = false;
+		stage->ResolveSphere(pos, velocity, radius, grounded, impact, wall, depth);
+		if (depth > 0.0f)
+		{
+			break;
+		}
+	}
+	SetPosition(pos);
+}
+
+//*---------------------------------------------------------------------------------------
+//*【?】吸引・保持・射出・捕獲など、状態に応じた個体の処理を行う
+//*
+//* [引数]
+//* suction : このフレームの吸引・射出入力とノズルの姿勢
+//* dt : 前フレームからの経過時間（秒）
+//*
+//* [返値]
+//* true : このフレームの通常移動をスキップする
+//* false : 続けて通常移動を行う
+//*----------------------------------------------------------------------------------------
+bool SlimeObject::UpdateVacuum(const Game::SuctionInput& suction, float dt)
+{
+	auto* manager = Master::mpGameManager->GetSlimeManager();
+	switch (m_Runtime.state)
+	{
+	case SlimeState::Held:
+		FollowNozzle(suction);
+		if (suction.firePressed)
+		{
+			manager->ReleaseNozzle(this);
+			m_Runtime.state = SlimeState::Launched;
+			m_Runtime.velocity = VScale(suction.forward, VacuumTool::LAUNCH_SPEED);
+			UpdateFlight(dt);
+		}
+		else
+		{
+			m_Visual.Update(*this, dt);
+		}
+		return true;
+	case SlimeState::Launched:
+	case SlimeState::Scattered:
+		UpdateFlight(dt);
+		return true;
+	case SlimeState::SplitPending:
+	case SlimeState::Captured:
+		return true;
+	default:
+		break;
+	}
+
+	const bool isFinalPhase = m_Runtime.splitPhase == SLIME_SPLIT_PHASE::PHASE_3;
+	const bool pull = isFinalPhase ? CanPull(suction) : manager->OwnsNozzle(this);
+	if (!pull)
+	{
+		if (m_Runtime.state == SlimeState::Sucked)
+		{
+			ResumeWalking();
+		}
+		if (m_Runtime.state != SlimeState::Stunned)
+		{
+			return false; // 既存の通常歩行へ
+		}
+		m_StunTime -= dt;
+		if (m_StunTime <= 0.0f)
+		{
+			ResumeWalking();
+		}
+		m_Visual.Update(*this, dt);
 		return true;
 	}
 
-	const float distance = std::sqrt(distanceSq);
-	const float step = pullSpeed * deltaTime;
-
-	// 今回の移動でノズルに届くなら、その場で捕獲を確定する。
-	// 距離0の場合もここを通るので、下の割り算は安全。
-	if (distance <= captureRadius + step)
+	m_Runtime.state = SlimeState::Sucked;
+	m_Runtime.isGrounded = false;
+	m_HasPaintPoint = false;
+	const VECTOR toNozzle = VSub(suction.nozzle, GetPosition());
+	const float distance = VSize(toNozzle);
+	const float speed = VacuumTool::PULL_SPEED;
+	const float arrival = isFinalPhase ? VacuumTool::CAPTURE_RADIUS : m_Runtime.radius;
+	if (distance <= arrival + speed * dt)
 	{
-		m_Runtime.state = State::Captured;
-		RequestReturn();
+		if (isFinalPhase)
+		{
+			m_Runtime.state = SlimeState::Captured;
+			RequestReturn();
+			VacuumTool::PlayCaptureEffect(suction.nozzle, m_Runtime.radius);
+		}
+		else
+		{
+			m_Runtime.state = SlimeState::Held;
+			m_Runtime.velocity = VGet(0, 0, 0);
+			FollowNozzle(suction);
+			m_Visual.Update(*this, dt);
+		}
 		return true;
 	}
 
-	const VECTOR towardNozzle = VScale(fromNozzle, -1.0f / distance);
-	m_Runtime.velocity = VScale(towardNozzle, pullSpeed);
-	SetPosition(VAdd(GetPosition(), VScale(towardNozzle, step)));
-
-	m_Visual.Update(*this, deltaTime);
+	m_Runtime.velocity = VScale(toNozzle, speed / distance);
+	SetPosition(VAdd(GetPosition(), VScale(m_Runtime.velocity, dt)));
+	m_Visual.Update(*this, dt);
 	return true;
+}
+
+//*---------------------------------------------------------------------------------------
+//*【?】射出・飛散中の個体を移動させ、壁への衝突や着地を処理する
+//*
+//* [引数]
+//* dt : 前フレームからの経過時間（秒）
+//*
+//* [返値]
+//* なし
+//*----------------------------------------------------------------------------------------
+void SlimeObject::UpdateFlight(float dt)
+{
+	Stage* stage = Stage::Active();
+	if (!stage || dt <= 0.0f)
+	{
+		return;
+	}
+
+	VECTOR pos = GetPosition();
+	VECTOR& velocity = m_Runtime.velocity;
+	const float radius = m_Runtime.radius;
+	const float maxTravel = (VSize(velocity) + GRAVITY * dt) * dt;
+	const int count = (std::max)(1, static_cast<int>(std::ceil(maxTravel / (radius * 0.5f))));
+	const float time = dt / count;
+	for (int i = 0; i < count; ++i)
+	{
+		velocity.y -= GRAVITY * time;
+		const VECTOR incoming = velocity;
+		pos = VAdd(pos, VScale(velocity, time));
+		bool grounded = false;
+		float impact = 0.0f, depth = 0.0f;
+		VECTOR wall{};
+		stage->ResolveSphere(pos, velocity, radius, grounded, impact, wall, depth);
+		SetPosition(pos);
+
+		if (depth > 0.0f && VDot(incoming, wall) > 0.0f)
+		{
+			if (m_Runtime.state == SlimeState::Launched)
+			{
+				m_SplitNormal = VScale(wall, -1.0f);
+				m_Runtime.state = SlimeState::SplitPending;
+				Master::mpGameManager->GetSlimeManager()->QueueSplit(*this);
+				break;
+			}
+			// 飛び散った子は壁に沿って滑る。
+			velocity = VSub(velocity, VScale(wall, VDot(velocity, wall)));
+		}
+		if (grounded && incoming.y <= 0.0f)
+		{
+			const bool scattered = m_Runtime.state == SlimeState::Scattered;
+			ResumeWalking();
+			m_Runtime.isGrounded = true;
+			if (scattered)
+			{
+				m_Runtime.state = SlimeState::Stunned;
+				m_StunTime = SPLIT_LANDING_STUN_TIME;
+			}
+			m_Visual.OnLand(impact);
+			break;
+		}
+		if (pos.y < -30.0f)
+		{
+			SetPosition(VGet(0, 30, 0)); // 通常移動と同じ場外復帰位置
+			ResumeWalking();
+			break;
+		}
+	}
+	m_Visual.Update(*this, dt);
 }

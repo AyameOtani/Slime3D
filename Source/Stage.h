@@ -22,6 +22,7 @@ public:
     const std::string& GetError() const;
     const std::vector<Game::BoxCollider>& GetBoxes() const;
     static Stage* Active();
+    bool BlocksSegment(VECTOR from, VECTOR to) const;
     bool FindFloor(float x, float z, float minY, float maxY, float& y, VECTOR* normal = nullptr) const;
     bool BabyCanStand(float x, float z, float currentY, float radius, float& y) const;
     void ResolveSphere(VECTOR& position, VECTOR& velocity, float radius, bool& grounded, float& impact, VECTOR& wall, float& wallDepth, Game::SurfaceHit* groundHit = nullptr) const;

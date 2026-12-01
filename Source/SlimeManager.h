@@ -29,6 +29,10 @@ private:
     std::vector<SlimeObject*> m_SpawnedSlimes;     
 
 
+    SlimeObject* m_NozzleSlime = nullptr; // 大きい個体用の吸着枠
+    std::vector<SlimeObject*> m_PendingSplits;
+    void InitializeSpawn(SlimeObject* obj, const SlimeDef::SlimeSpawnParams& spawn);
+    void SplitPair(SlimeObject& parent);
     Game::SuctionInput m_Suction;   // 吸引データ
     int m_CapturedCount;            // 捕まえた数
 
@@ -52,7 +56,17 @@ public:
     void MergerSlime();             // スライムの合体
     
     void ResetCaptureStats();       // 捕獲統計をリセットする
-    void SetSuction(const Game::SuctionInput& suction) { m_Suction = suction; }
+    void SetSuction(const Game::SuctionInput& suction);
+    bool OwnsNozzle(const SlimeObject* obj) const { return m_NozzleSlime == obj; }
+    void ReleaseNozzle(const SlimeObject* obj)
+    {
+        if (m_NozzleSlime == obj)
+        {
+            m_NozzleSlime = nullptr;
+        }
+    }
+    void QueueSplit(SlimeObject& parent) { m_PendingSplits.push_back(&parent); }
+    void ProcessSplits();
     const Game::SuctionInput& GetSuction() const { return m_Suction; }
     int GetCapturedCount() const { return m_CapturedCount; }
 

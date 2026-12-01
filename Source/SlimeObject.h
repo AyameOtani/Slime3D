@@ -23,7 +23,8 @@ private:
 	bool m_ReturnRequested;									// プールに返却をリクエスト
 	VECTOR m_LastPaintPoint;	// 最後に塗った箇所
 
-	//float elapsed = 0.0f;
+	float m_StunTime = 0.0f;
+	VECTOR m_SplitNormal{};
 public:
 	SlimeObject();
 	~SlimeObject();
@@ -37,7 +38,10 @@ public:
 	void ResetForReuse();										// 状態の初期化を行う（オブジェクトプール用）
 	void RequestReturn();										// プールへの返却をリクエスト
 
-	void ApplySplit();	// 分裂する
+	bool CanPull(const Game::SuctionInput& suction) const;
+	void BeginScatter(VECTOR velocity);
+	void ResumeWalking();
+	VECTOR GetSplitNormal() const { return m_SplitNormal; }
 
 	bool IsReturnRequested()const { return m_ReturnRequested; }	// プール返却リクエストフラグ
 
@@ -48,6 +52,8 @@ public:
 	}
 
 private:
-	bool UpdateSmallSuction(const Game::SuctionInput& suction, float deltaTime);
+	bool UpdateVacuum(const Game::SuctionInput& suction, float dt);
+	void UpdateFlight(float dt);
+	void FollowNozzle(const Game::SuctionInput& suction);
 };
 

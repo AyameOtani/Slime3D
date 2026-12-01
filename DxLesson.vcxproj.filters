@@ -183,6 +183,9 @@
     <ClCompile Include="Source\PlayerObject.cpp">
       <Filter>ソース ファイル\Player</Filter>
     </ClCompile>
+    <ClCompile Include="Source\VacuumTool.cpp">
+      <Filter>ソース ファイル\Player</Filter>
+    </ClCompile>
     <ClCompile Include="Source\Rendering\RendererManager.cpp">
       <Filter>ソース ファイル\Rendering</Filter>
     </ClCompile>
@@ -312,6 +315,9 @@
       <Filter>ヘッダー ファイル</Filter>
     </ClInclude>
     <ClInclude Include="Source\PlayerObject.h">
+      <Filter>ヘッダー ファイル\Player</Filter>
+    </ClInclude>
+    <ClInclude Include="Source\VacuumTool.h">
       <Filter>ヘッダー ファイル\Player</Filter>
     </ClInclude>
     <ClInclude Include="Source\SlimeState\Slime_StateHeader.h">

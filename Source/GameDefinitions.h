@@ -42,12 +42,17 @@ namespace Game
 	struct SuctionInput
 	{
 		bool active = false;
+		bool firePressed = false;
 
 		VECTOR nozzle					// ノズル先端のワールド座標
 			= VGet(0.0f, 0.0f, 0.0f);
 
 		VECTOR forward					// 吸引方向
 			= VGet(0.0f, 0.0f, 0.0f);
+
+		VECTOR grip					// ノズルの付け根
+			= VGet(0.0f, 0.0f, 0.0f);
+
 	};
 
 
@@ -90,6 +95,9 @@ namespace Game
 			Sucked,     // 掃除機に吸われている
 			Launched,   // 掃除機から射出された
 			Stunned,	// 気絶状態
+			Held,         // ノズルで保持中
+			SplitPending, // 更新後の分裂待ち
+			Scattered,    // 分裂直後の飛散中
 			Captured,	// 回収された 
 		};
 

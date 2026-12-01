@@ -3,7 +3,7 @@
 
 namespace
 {
-	constexpr int MAX_PARTICLE = 8000;	// 最大パーティクル数
+	constexpr int MAX_PARTICLE = 8192;	// 最大パーティクル数
 	constexpr int MAX_EFFECT = 512;	// 最大エフェクト数
 };
 
