@@ -662,6 +662,29 @@ const std::string& Stage::GetError()const{return impl->error;}
 const std::vector<BoxCollider>& Stage::GetBoxes()const{return impl->emptyBoxes;}
 
 //*---------------------------------------------------------------------------------------
+//*【?】球がステージ全体の水平範囲に残っているか調べる
+//*
+//* [引数]
+//* position : 球の中心座標
+//* radius : 球の半径
+//*
+//* [返値]
+//* true : 球の一部が地形の水平範囲内にある
+//* false : 範囲の外にある、または地形がない
+//*----------------------------------------------------------------------------------------
+bool Stage::OverlapsHorizontalBounds(const VECTOR& position, float radius) const
+{
+    if (impl->nodes.empty())
+    {
+        return false;
+    }
+
+    const Node& bounds = impl->nodes.front();
+    return position.x + radius >= bounds.lo.x && position.x - radius <= bounds.hi.x
+        && position.z + radius >= bounds.lo.z && position.z - radius <= bounds.hi.z;
+}
+
+//*---------------------------------------------------------------------------------------
 //*【?】指定した線分がステージの地形と交差するかを調べる
 //*
 //* [引数]

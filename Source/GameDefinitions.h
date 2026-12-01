@@ -43,11 +43,12 @@ namespace Game
 	{
 		bool active = false;
 		bool firePressed = false;
+		VECTOR launchVelocity{};		// 射出ボタンを押した瞬間の水平速度
 
 		VECTOR nozzle					// ノズル先端のワールド座標
 			= VGet(0.0f, 0.0f, 0.0f);
 
-		VECTOR forward					// 吸引方向
+		VECTOR forward					// ノズルが向く水平な単位ベクトル
 			= VGet(0.0f, 0.0f, 0.0f);
 
 		VECTOR grip					// ノズルの付け根
@@ -134,7 +135,7 @@ namespace Game
 			float actionElapsed = 0.0f;		// この個体が次にジャンプ・発射などを行うまでの経過時間
 			bool isGrounded = false;		// 接地状態
 			bool isMoveDir = false;			// 移動方向を決定したか
-			int color = 1;					// 1=赤、2=青、3=緑
+			int color = 1;					// 0=虹（最大サイズのみ）、1=赤、2=青、3=緑
 			
 			SlimeState state				// 状態
 				= SlimeState::Free;
@@ -153,7 +154,7 @@ namespace Game
 			Slime::SLIME_TYPE type = Slime::SLIME_TYPE::NORMAL;	// スライムの種類
 			Slime::SLIME_SPLIT_PHASE splitPhase					// 分裂状態
 				= Slime::SLIME_SPLIT_PHASE::PHASE_0;
-			int color = 1;										// 1=赤、2=青、3=緑
+			int color = 1;										// 子は0でランダム、1=赤、2=青、3=緑。最大サイズは常に虹。
 
 			VECTOR position = VGet(0.0f, 0.0f, 0.0f);			// 位置
 			VECTOR direction = VGet(0.0f, 0.0f, 1.0f);			// 向き

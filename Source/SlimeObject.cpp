@@ -56,15 +56,16 @@ SlimeObject::~SlimeObject()
 }
 
 //*---------------------------------------------------------------------------------------
-//*【?】スライムの初期化
+//*【?】サイズに応じて体と落書きの共通色を決め、個体を初期化する
 //*
 //* [引数]
-//* definition : スライムの固定データの参照
-//* splitPhase : 分裂の状態 
-//* type       : スライムの種別 
-//* color      : 色 1=赤、2=青、3=緑
-//* 
-//* [返値]なし
+//* definition : サイズごとの固定データ
+//* splitPhase : 現在の分裂段階
+//* type : スライムの種別
+//* color : 子の指定色（1＝赤、2＝青、3＝緑）。0なら抽選する
+//*
+//* [返値]
+//* なし
 //*----------------------------------------------------------------------------------------
 void SlimeObject::Init(const SlimeSizeDefinition* definition, const SLIME_SPLIT_PHASE splitPhase, const SlimeDef::SLIME_TYPE type, int color)
 {
@@ -72,6 +73,16 @@ void SlimeObject::Init(const SlimeSizeDefinition* definition, const SLIME_SPLIT_
 	m_Runtime.type = type;
 	m_Runtime.splitPhase = splitPhase;
 	m_Runtime.radius = m_pSizeDefinition->radius;
+	constexpr int firstChildColor = 1; // 赤
+	constexpr int lastChildColor = 3;  // 緑
+	if (splitPhase == SLIME_SPLIT_PHASE::PHASE_0)
+	{
+		color = 0; // 最大サイズは常に虹色
+	}
+	else if (color < firstChildColor || color > lastChildColor)
+	{
+		color = firstChildColor + GetRand(lastChildColor - firstChildColor);
+	}
 	m_Runtime.color = color;
 
 	// 見た目の初期化
@@ -519,12 +530,19 @@ bool SlimeObject::CanPull(const Game::SuctionInput& suction) const
 	{
 		return false;
 	}
-	if (!VacuumTool::IsInRange(suction, GetPosition()))
+	const VECTOR position = GetPosition();
+	if (!VacuumTool::IsInRange(suction, position, m_Runtime.radius))
 	{
 		return false;
 	}
 	const Stage* stage = Stage::Active();
-	return stage && !stage->BlocksSegment(suction.nozzle, GetPosition());
+	if (!stage || stage->BlocksSegment(suction.nozzle, position))
+	{
+		return false;
+	}
+	// ノズルから見える低い個体でも、水平に引く経路に段差があれば吸わない。
+	const VECTOR arrival = VGet(suction.nozzle.x, position.y, suction.nozzle.z);
+	return position.y == suction.nozzle.y || !stage->BlocksSegment(position, arrival);
 }
 
 //*---------------------------------------------------------------------------------------
@@ -544,6 +562,37 @@ void SlimeObject::ResumeWalking()
 	m_Runtime.isGrounded = false;
 	m_HasPaintPoint = false;
 	m_StunTime = 0.0f;
+}
+
+//*---------------------------------------------------------------------------------------
+//*【?】衝突によって、現在の段階からさらに分裂できるかを判定する
+//*
+//* [引数]
+//* なし
+//*
+//* [返値]
+//* true : 有効な個体で、次の分裂段階がある
+//* false : 最小・分裂待ち・捕獲済み、または無効な個体
+//*----------------------------------------------------------------------------------------
+bool SlimeObject::CanSplitOnImpact() const
+{
+	return IsActive() && m_Runtime.splitPhase != SLIME_SPLIT_PHASE::PHASE_3
+		&& m_Runtime.state != SlimeState::SplitPending && m_Runtime.state != SlimeState::Captured;
+}
+
+//*---------------------------------------------------------------------------------------
+//*【?】子が飛び散る方向を記録し、このフレームの分裂処理を待つ
+//*
+//* [引数]
+//* away : 衝突相手から離れる単位ベクトル
+//*
+//* [返値]
+//* なし
+//*----------------------------------------------------------------------------------------
+void SlimeObject::BeginSplit(const VECTOR& away)
+{
+	m_SplitNormal = away;
+	m_Runtime.state = SlimeState::SplitPending;
 }
 
 //*---------------------------------------------------------------------------------------
@@ -622,7 +671,7 @@ bool SlimeObject::UpdateVacuum(const Game::SuctionInput& suction, float dt)
 		{
 			manager->ReleaseNozzle(this);
 			m_Runtime.state = SlimeState::Launched;
-			m_Runtime.velocity = VScale(suction.forward, VacuumTool::LAUNCH_SPEED);
+			m_Runtime.velocity = suction.launchVelocity;
 			UpdateFlight(dt);
 		}
 		else
@@ -665,7 +714,8 @@ bool SlimeObject::UpdateVacuum(const Game::SuctionInput& suction, float dt)
 	m_Runtime.state = SlimeState::Sucked;
 	m_Runtime.isGrounded = false;
 	m_HasPaintPoint = false;
-	const VECTOR toNozzle = VSub(suction.nozzle, GetPosition());
+	VECTOR toNozzle = VSub(suction.nozzle, GetPosition());
+	toNozzle.y = 0.0f;
 	const float distance = VSize(toNozzle);
 	const float speed = VacuumTool::PULL_SPEED;
 	const float arrival = isFinalPhase ? VacuumTool::CAPTURE_RADIUS : m_Runtime.radius;
@@ -694,7 +744,7 @@ bool SlimeObject::UpdateVacuum(const Game::SuctionInput& suction, float dt)
 }
 
 //*---------------------------------------------------------------------------------------
-//*【?】射出・飛散中の個体を移動させ、壁への衝突や着地を処理する
+//*【?】射出・飛散中の個体を移動させ、スライムや壁への衝突と着地を処理する
 //*
 //* [引数]
 //* dt : 前フレームからの経過時間（秒）
@@ -713,46 +763,60 @@ void SlimeObject::UpdateFlight(float dt)
 	VECTOR pos = GetPosition();
 	VECTOR& velocity = m_Runtime.velocity;
 	const float radius = m_Runtime.radius;
-	const float maxTravel = (VSize(velocity) + GRAVITY * dt) * dt;
+	const bool launched = m_Runtime.state == SlimeState::Launched;
+	const float gravity = launched ? 0.0f : GRAVITY;
+	const float maxTravel = (VSize(velocity) + gravity * dt) * dt;
 	const int count = (std::max)(1, static_cast<int>(std::ceil(maxTravel / (radius * 0.5f))));
 	const float time = dt / count;
 	for (int i = 0; i < count; ++i)
 	{
-		velocity.y -= GRAVITY * time;
+		velocity.y -= gravity * time;
 		const VECTOR incoming = velocity;
+		const VECTOR stepStart = pos;
 		pos = VAdd(pos, VScale(velocity, time));
 		bool grounded = false;
 		float impact = 0.0f, depth = 0.0f;
 		VECTOR wall{};
 		stage->ResolveSphere(pos, velocity, radius, grounded, impact, wall, depth);
 		SetPosition(pos);
-
-		if (depth > 0.0f && VDot(incoming, wall) > 0.0f)
+		const float wallSpeed = VDot(incoming, wall);
+		const bool hitWall = depth > 0.0f && wallSpeed > 0.0f;
+		if (launched)
 		{
-			if (m_Runtime.state == SlimeState::Launched)
+			velocity = incoming; // 床の押し戻しで射出速度を変えない。
+			VECTOR sweepEnd = pos;
+			if (hitWall)
 			{
-				m_SplitNormal = VScale(wall, -1.0f);
-				m_Runtime.state = SlimeState::SplitPending;
-				Master::mpGameManager->GetSlimeManager()->QueueSplit(*this);
+				// 壁に達する時点で線分を切り、壁の手前にいる個体だけを調べる。
+				const float timeToWall = (std::max)(0.0f, time - depth / wallSpeed);
+				sweepEnd = VAdd(stepStart, VScale(incoming, timeToWall));
+			}
+			auto* manager = Master::mpGameManager->GetSlimeManager();
+			if (manager->TrySplitOnSlimeHit(*this, stepStart, sweepEnd, *stage))
+			{
 				break;
 			}
+			if (hitWall)
+			{
+				manager->QueueSplit(*this, VScale(wall, -1.0f));
+				break;
+			}
+		}
+		else if (hitWall)
+		{
 			// 飛び散った子は壁に沿って滑る。
 			velocity = VSub(velocity, VScale(wall, VDot(velocity, wall)));
 		}
-		if (grounded && incoming.y <= 0.0f)
+		if (!launched && grounded && incoming.y <= 0.0f)
 		{
-			const bool scattered = m_Runtime.state == SlimeState::Scattered;
 			ResumeWalking();
 			m_Runtime.isGrounded = true;
-			if (scattered)
-			{
-				m_Runtime.state = SlimeState::Stunned;
-				m_StunTime = SPLIT_LANDING_STUN_TIME;
-			}
+			m_Runtime.state = SlimeState::Stunned;
+			m_StunTime = SPLIT_LANDING_STUN_TIME;
 			m_Visual.OnLand(impact);
 			break;
 		}
-		if (pos.y < -30.0f)
+		if (pos.y < -30.0f || (launched && !stage->OverlapsHorizontalBounds(pos, radius)))
 		{
 			SetPosition(VGet(0, 30, 0)); // 通常移動と同じ場外復帰位置
 			ResumeWalking();

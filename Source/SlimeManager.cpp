@@ -1,4 +1,5 @@
 #include "SlimeManager.h"
+#include <cmath>
 #include <limits>
 #include "Stage.h"
 #include "Master.h"
@@ -59,16 +60,16 @@ bool SlimeManager::Setup()
             // 1.半径 2.移動速度 3.合体時間
              
             // 未分裂状態
-            { 1.0f, 5.0f, 10.0f },
+            { 2.0f, 5.0f, 10.0f },
             
             // １段階目
-            { 0.75f, 5.5f, 7.0f },
+            { 1.4f, 5.5f, 7.0f },
             
             // ２段階目
-            { 0.5f, 7.5f, 7.0f },
+            { 1.0f, 7.5f, 7.0f },
             
             // ３段階目
-            { 0.3f, 10.0f, 6.0f },
+            { 0.5f, 10.0f, 6.0f },
         },
     };
 
@@ -290,13 +291,121 @@ void SlimeManager::SetSuction(const Game::SuctionInput& suction)
         {
             continue;
         }
-        const float d2 = VSquareSize(VSub(slime->GetPosition(), suction.nozzle));
+        VECTOR toSlime = VSub(slime->GetPosition(), suction.nozzle);
+        toSlime.y = 0.0f;
+        const float d2 = VSquareSize(toSlime);
         if (d2 < best && slime->CanPull(m_Suction))
         {
             best = d2;
             m_NozzleSlime = slime;
         }
     }
+}
+
+//*---------------------------------------------------------------------------------------
+//*【?】射出した球の移動区間で最初に触れるスライムを探し、両方の分裂を予約する
+//*
+//* [引数]
+//* projectile : 射出中のスライム
+//* from, to : この移動区間の始点と終点
+//* stage : 地形による遮蔽を調べるステージ
+//*
+//* [返値]
+//* true : スライムに命中して分裂を予約した
+//* false : この区間では命中しなかった
+//*----------------------------------------------------------------------------------------
+bool SlimeManager::TrySplitOnSlimeHit(SlimeObject& projectile, const VECTOR& from, const VECTOR& to, const Stage& stage)
+{
+    const VECTOR travel = VSub(to, from);
+    const float length = VSize(travel);
+    if (length <= 0.0f)
+    {
+        return false;
+    }
+
+    const VECTOR direction = VScale(travel, 1.0f / length);
+    float nearest = length;
+    SlimeObject* target = nullptr;
+    VECTOR impactPosition{};
+    for (SlimeObject* candidate : m_SpawnedSlimes)
+    {
+        if (candidate == &projectile || !candidate->CanSplitOnImpact())
+        {
+            continue;
+        }
+
+        // 両個体の半径を足すと、射出側の中心を線分として交点を求められる。
+        const float radius = projectile.GetRuntime().radius + candidate->GetRuntime().radius;
+        const VECTOR offset = VSub(candidate->GetPosition(), from);
+        const float along = VDot(offset, direction);
+        if (along < 0.0f || along > nearest + radius)
+        {
+            continue;
+        }
+        const float perpendicularSq = VSquareSize(VSub(offset, VScale(direction, along)));
+        const float chordSq = radius * radius - perpendicularSq;
+        if (chordSq < 0.0f)
+        {
+            continue;
+        }
+        const float entry = (std::max)(0.0f, along - std::sqrt(chordSq));
+        if (entry > nearest || (target && entry == nearest))
+        {
+            continue;
+        }
+        const VECTOR point = VAdd(from, VScale(direction, entry));
+        if (stage.BlocksSegment(point, candidate->GetPosition()))
+        {
+            continue;
+        }
+        nearest = entry;
+        impactPosition = point;
+        target = candidate;
+    }
+
+    if (!target)
+    {
+        return false;
+    }
+    VECTOR away = VSub(impactPosition, target->GetPosition());
+    away.y = 0.0f;
+    // 中心が上下に重なった場合も、射出方向を基準に左右の飛散軸を作れるようにする。
+    away = VSquareSize(away) > 0.000001f ? VNorm(away) : VScale(VNorm(projectile.GetRuntime().velocity), -1.0f);
+    if (!QueueSplit(projectile, away, target))
+    {
+        return false;
+    }
+    projectile.SetPosition(impactPosition);
+    return true;
+}
+
+//*---------------------------------------------------------------------------------------
+//*【?】衝突した個体を分裂待ちにし、衝突1回分をまとめて予約する
+//*
+//* [引数]
+//* projectile : 射出されたスライム
+//* away : 射出側の子が衝突相手から離れる方向
+//* target : 命中したスライム。壁の場合は nullptr
+//*
+//* [返値]
+//* true : 衝突した個体を分裂待ちにした
+//* false : 射出中でない、または分裂できない個体がある
+//*----------------------------------------------------------------------------------------
+bool SlimeManager::QueueSplit(SlimeObject& projectile, const VECTOR& away, SlimeObject* target)
+{
+    if (projectile.GetRuntime().state != SlimeState::Launched || !projectile.CanSplitOnImpact()
+        || target == &projectile || (target && !target->CanSplitOnImpact()))
+    {
+        return false;
+    }
+    projectile.BeginSplit(away);
+    if (target)
+    {
+        ReleaseNozzle(target);
+        target->BeginSplit(VScale(away, -1.0f));
+    }
+    m_PendingSplits.push_back({ &projectile, target });
+    return true;
 }
 
 //*---------------------------------------------------------------------------------------
@@ -310,11 +419,40 @@ void SlimeManager::SetSuction(const Game::SuctionInput& suction)
 //*----------------------------------------------------------------------------------------
 void SlimeManager::ProcessSplits()
 {
-    for (SlimeObject* parent : m_PendingSplits)
+    const auto isPending = [](const SlimeObject* slime)
     {
-        if (parent->IsActive() && parent->GetRuntime().state == SlimeState::SplitPending)
+        return slime && slime->IsActive() && slime->GetRuntime().state == SlimeState::SplitPending;
+    };
+    for (const SplitRequest& request : m_PendingSplits)
+    {
+        const bool projectilePending = isPending(request.projectile);
+        const bool targetPending = isPending(request.target);
+        const bool valid = projectilePending && (!request.target || targetPending);
+
+        // 双方の子の枠を先に確保し、プール不足で片方だけ分裂するのを防ぐ。
+        SlimeObject* sibling = valid ? m_pSlimePool->get() : nullptr;
+        SlimeObject* targetSibling = sibling && request.target ? m_pSlimePool->get() : nullptr;
+        if (sibling && (!request.target || targetSibling))
         {
-            SplitPair(*parent);
+            SplitPair(*request.projectile, *sibling);
+            if (targetSibling)
+            {
+                SplitPair(*request.target, *targetSibling);
+            }
+            continue;
+        }
+
+        if (sibling)
+        {
+            m_pSlimePool->release(sibling);
+        }
+        if (projectilePending)
+        {
+            request.projectile->ResumeWalking();
+        }
+        if (targetPending)
+        {
+            request.target->ResumeWalking();
         }
     }
     m_PendingSplits.clear();
@@ -324,44 +462,35 @@ void SlimeManager::ProcessSplits()
 //*【?】親の枠を再利用し、次の分裂段階の子スライム2体を生成する
 //*
 //* [引数]
-//* parent : 壁に衝突して分裂を待っている親スライム
+//* parent : 分裂待ちの親スライム
+//* sibling : 2体目の子として確保したプール枠
 //*
 //* [返値]
 //* なし
 //*----------------------------------------------------------------------------------------
-void SlimeManager::SplitPair(SlimeObject& parent)
+void SlimeManager::SplitPair(SlimeObject& parent, SlimeObject& sibling)
 {
-    if (parent.GetRuntime().splitPhase == SLIME_SPLIT_PHASE::PHASE_3)
-    {
-        parent.ResumeWalking();
-        return;
-    }
-    // 親のプール枠を1体目として再利用。もう1枠を確保してから親を変更する。
-    SlimeObject* sibling = m_pSlimePool->get();
-    if (!sibling)
-    {
-        parent.ResumeWalking();
-        return;
-    }
-
     const auto& runtime = parent.GetRuntime();
     SlimeSpawnParams child{};
     child.type = runtime.type;
-    child.color = runtime.color;
+    child.color = runtime.color; // 虹色（0）の親なら子ごとに初期化時に抽選し、単色なら引き継ぐ。
     child.position = parent.GetPosition();
     child.splitPhase = static_cast<SLIME_SPLIT_PHASE>(UINT_CAST(runtime.splitPhase) + 1);
 
-    const VECTOR normal = parent.GetSplitNormal(); // 壁から離れる方向
+    const VECTOR normal = parent.GetSplitNormal(); // 衝突相手から離れる方向
     const VECTOR tangent = VNorm(VCross(VGet(0, 1, 0), normal));
     const VECTOR away = VAdd(VScale(normal, SPLIT_OUTWARD_SPEED), VGet(0, SPLIT_UP_SPEED, 0));
     const VECTOR side = VScale(tangent, SPLIT_SIDE_SPEED);
 
+    // 分裂エフェクト再生
+    SlimeVisual::PlaySplitEffect(child.position, runtime.radius);
+
     parent.ResetForReuse();
     InitializeSpawn(&parent, child);
-    InitializeSpawn(sibling, child);
+    InitializeSpawn(&sibling, child);
     parent.BeginScatter(VAdd(away, side));
-    sibling->BeginScatter(VSub(away, side));
-    m_SpawnedSlimes.push_back(sibling);
+    sibling.BeginScatter(VSub(away, side));
+    m_SpawnedSlimes.push_back(&sibling);
 }
 
 //*---------------------------------------------------------------------------------------

@@ -1,4 +1,5 @@
 ﻿#include "VacuumTool.h"
+#include "SlimeManager.h"
 #include "Master.h"
 #include <cmath>
 
@@ -6,13 +7,15 @@ namespace
 {
 	constexpr float GRIP_HEIGHT = 0.5f;
 	constexpr float NOZZLE_LENGTH = 0.6f;
+	constexpr float LAUNCH_GUIDE_LENGTH = 12.0f; // ワールド座標での表示長
 	constexpr float SUCTION_RANGE = 8.0f;
+	constexpr float SUCTION_HALF_HEIGHT = 0.5f; // ノズル中心から上下に届く幅
 	constexpr float COS_HALF_ANGLE_SQ = 0.25f; // 半角60度
 	constexpr unsigned int END_SUCTION_TRIGGER = 0;
 }
 
 //*---------------------------------------------------------------------------------------
-//*【?】ノズルの位置と向きを更新し、吸引・射出の入力を取得する
+//*【?】照準の水平成分からノズルの姿勢と吸引・射出の入力を求める
 //*
 //* [引数]
 //* playerPosition : プレイヤーのワールド座標
@@ -24,8 +27,13 @@ namespace
 Game::SuctionInput VacuumTool::Update(const VECTOR& playerPosition, const VECTOR& aimDirection)
 {
 	Game::SuctionInput input{};
-	const bool validAim = VSquareSize(aimDirection) > 0.000001f;
-	input.forward = validAim ? VNorm(aimDirection) : VGet(0, 0, 1);
+	const VECTOR horizontalAim = VGet(aimDirection.x, 0.0f, aimDirection.z);
+	const bool validAim = VSquareSize(horizontalAim) > 0.000001f;
+	if (validAim)
+	{
+		m_HorizontalForward = VNorm(horizontalAim);
+	}
+	input.forward = m_HorizontalForward;
 	input.grip = VAdd(playerPosition, VGet(0, GRIP_HEIGHT, 0));
 	input.nozzle = VAdd(input.grip, VScale(input.forward, NOZZLE_LENGTH));
 
@@ -34,6 +42,10 @@ Game::SuctionInput VacuumTool::Update(const VECTOR& playerPosition, const VECTOR
 	const bool canOperate = validAim && GetWindowActiveFlag() != FALSE;
 	input.active = canOperate && (buttons & MOUSE_INPUT_LEFT) != 0;
 	input.firePressed = canOperate && rightDown && !m_RightWasDown;
+	if (input.firePressed)
+	{
+		input.launchVelocity = VScale(input.forward, LAUNCH_SPEED);
+	}
 	m_RightWasDown = rightDown;
 
 	UpdateEffect(input);
@@ -41,23 +53,55 @@ Game::SuctionInput VacuumTool::Update(const VECTOR& playerPosition, const VECTOR
 }
 
 //*---------------------------------------------------------------------------------------
-//*【?】指定位置がノズル前方の吸引範囲に入っているかを判定する
+//*【?】引き寄せ中・保持中のスライムの射出方向を水平線で示す
+//*
+//* [引数]
+//* slimes : 現在の吸引情報とノズルの対象を管理するスライムマネージャー
+//*
+//* [返値]
+//* なし
+//*----------------------------------------------------------------------------------------
+void VacuumTool::DrawLaunchGuide(const SlimeManager& slimes)
+{
+	const SlimeObject* target = slimes.GetNozzleSlime();
+	if (!target || !target->IsActive())
+	{
+		return;
+	}
+
+	const auto& input = slimes.GetSuction();
+	const auto state = target->GetRuntime().state;
+	const bool held = state == Game::Slime::SlimeState::Held;
+	if (!held && !(input.active && state == Game::Slime::SlimeState::Sucked))
+	{
+		return;
+	}
+
+	const VECTOR start = held ? target->GetPosition() : input.nozzle;
+	const VECTOR end = VAdd(start, VScale(input.forward, LAUNCH_GUIDE_LENGTH));
+	DrawLine3D(start, end, GetColor(255, 225, 60));
+}
+
+//*---------------------------------------------------------------------------------------
+//*【?】対象がノズルの高さに届き、前方の水平な扇形に入るかを判定する
 //*
 //* [引数]
 //* input : このフレームの吸引情報
-//* position : 判定するワールド座標
+//* position : 対象の中心座標
+//* targetRadius : 対象の半径。点を判定するときは0
 //*
 //* [返値]
 //* true : 吸引中で、指定位置が範囲内
 //* false : 吸引していないか、指定位置が範囲外
 //*----------------------------------------------------------------------------------------
-bool VacuumTool::IsInRange(const Game::SuctionInput& input, const VECTOR& position)
+bool VacuumTool::IsInRange(const Game::SuctionInput& input, const VECTOR& position, float targetRadius)
 {
-	if (!input.active)
+	if (!input.active || std::fabs(position.y - input.nozzle.y) > SUCTION_HALF_HEIGHT + targetRadius)
 	{
 		return false;
 	}
-	const VECTOR offset = VSub(position, input.nozzle);
+	VECTOR offset = VSub(position, input.nozzle);
+	offset.y = 0.0f;
 	const float distanceSq = VSquareSize(offset);
 	const float front = VDot(offset, input.forward);
 	return distanceSq <= SUCTION_RANGE * SUCTION_RANGE && front >= 0.0f
@@ -92,9 +136,8 @@ void VacuumTool::UpdateEffect(const Game::SuctionInput& input)
 		{
 			const VECTOR& dir = input.forward;
 			const float yaw = std::atan2(dir.x, dir.z);
-			const float pitch = std::atan2(-dir.y, std::sqrt(dir.x * dir.x + dir.z * dir.z));
 			effects->SetPosEffect3D(m_EffectHandle, input.nozzle);
-			effects->SetRotationEffect3D(m_EffectHandle, VGet(pitch, yaw, 0));
+			effects->SetRotationEffect3D(m_EffectHandle, VGet(0.0f, yaw, 0.0f));
 		}
 	}
 	else if (m_WasSucking && m_EffectHandle >= 0 && effects->IsPlayingEffect3D(m_EffectHandle))

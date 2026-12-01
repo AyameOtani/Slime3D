@@ -31,6 +31,7 @@ private:
     // 子供の変形前の形状（毎回ここから描画頂点を作る）
     std::vector<VERTEX3D> m_ChildBodySource;    
     std::vector<VERTEX3D> m_ChildEyeSource;
+    std::vector<VERTEX3D> m_ChildSurprisedEyeSource;
 
 
     bool m_IsRainbow = true;
@@ -38,6 +39,11 @@ private:
     int m_BuiltColor = 1;
 
     int m_VisualAge = 0;
+    float m_FlightTrailCooldown = 0.0f;
+    float m_FlightRollAngle = 0.0f;
+    float m_StrugglePhase = 0.0f;
+    VECTOR m_VacuumFaceForward = VGet(0, 0, 1);
+    MATRIX m_VacuumRotation = MGetIdent();
     //float m_ChildPhase = 0.0f;
     VECTOR velocity;
     VECTOR dentDirection;
@@ -79,11 +85,14 @@ public:
         float penetration,
         float impactSpeed);
 
+    static void PlaySplitEffect(const VECTOR& position, float radius);
+
 private:
     void EnsureMesh(const SlimeObject& slime);
     void CreateRainbowMesh();
     void CreateChildMesh(int color);
 
+    void UpdateVacuumPresentation(const SlimeObject& slime, float deltaTime);
     void UpdateDeformation(const SlimeObject& slime, float deltaTime);
     void UpdateRainbowMesh(const SlimeObject& slime);
     void UpdateChildMesh(const SlimeObject& slime);

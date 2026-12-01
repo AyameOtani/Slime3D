@@ -120,10 +120,13 @@ bool GameScene::SlimeInitialize()
 
 
 //*---------------------------------------------------------------------------------------
-//*【?】初期化処理
+//*【?】ステージ、プレイヤー、初期配置のスライムを準備する
 //*
-//* [引数] なし
-//* [返値] なし
+//* [引数]
+//* なし
+//*
+//* [返値]
+//* なし
 //*----------------------------------------------------------------------------------------
 void GameScene::Initialize()
 {
@@ -218,7 +221,7 @@ void GameScene::Initialize()
     for (int i = 0; i < SpawnNum; i++)
     {
         spawn.splitPhase = SlimeDef::SLIME_SPLIT_PHASE::PHASE_3;
-        spawn.color = Helper::Math::RandRange(1, 4);
+        spawn.color = 0; // 最小スライムは生成時に単色を抽選する。
 
         // 小スライム
         Master::mpGameManager->GetSlimeManager()->SpawnSlime(spawn);
@@ -277,10 +280,13 @@ void GameScene::Update()
 
 
 //*---------------------------------------------------------------------------------------
-//*【?】描画処理
+//*【?】ステージとオブジェクトを描画し、通常描画で射出方向のガイドを重ねる
 //*
-//* [引数] なし
-//* [返値] なし
+//* [引数]
+//* なし
+//*
+//* [返値]
+//* なし
 //*----------------------------------------------------------------------------------------
 void GameScene::Draw()
 {
@@ -322,10 +328,11 @@ void GameScene::Draw()
     // シャドウマップのバインド解除
     // --------------------------------------------
     m_ShadowMap.ShadowMapUnbind();
+    VacuumTool::DrawLaunchGuide(*Master::mpGameManager->GetSlimeManager());
     
     
     // シャドウマップテスト描画
-    m_ShadowMap.TestDraw(1420.0, 780.0f, 1920.0f, 1080.0f);
+    //m_ShadowMap.TestDraw(1420.0, 780.0f, 1920.0f, 1080.0f);
 
     // 説明文
     //DrawSlimeDescription(slime);

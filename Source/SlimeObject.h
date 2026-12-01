@@ -39,6 +39,8 @@ public:
 	void RequestReturn();										// プールへの返却をリクエスト
 
 	bool CanPull(const Game::SuctionInput& suction) const;
+	bool CanSplitOnImpact() const;
+	void BeginSplit(const VECTOR& away);
 	void BeginScatter(VECTOR velocity);
 	void ResumeWalking();
 	VECTOR GetSplitNormal() const { return m_SplitNormal; }

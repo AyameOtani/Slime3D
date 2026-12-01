@@ -2,6 +2,7 @@
 #include "SlimeObject.h"
 #include "Stage.h"
 #include "Master.h"
+#include <algorithm>
 #include <cmath>
 
 using namespace Game;
@@ -9,6 +10,29 @@ using namespace Helper;
 
 namespace
 {
+    constexpr int SURPRISED_FACE = 5; // face_e.png（驚き顔のやつ）
+    constexpr float STRUGGLE_CYCLES_PER_SECOND = 3.0f;
+    constexpr float STRUGGLE_ANGLE = 18.0f * DX_PI_F / 180.0f;
+    constexpr float FLIGHT_ROLL_TURNS_PER_SECOND = 1.5f;
+    constexpr float FLIGHT_TRAIL_INTERVAL = 0.08f; // 秒
+    constexpr float SURPRISED_EYE_WIDTH_SCALE = 1.8f;
+
+    //*---------------------------------------------------------------------------------------
+    //*【?】吸引・吸着・射出用の姿勢と驚き顔を使うか判定する
+    //*
+    //* [引数]
+    //* state : スライムの現在の状態
+    //*
+    //* [返値]
+    //* true : 吸引中・吸着中・射出中
+    //* false : 通常の姿勢と表情を使う
+    //*----------------------------------------------------------------------------------------
+    bool UsesVacuumPose(Game::Slime::SlimeState state)
+    {
+        using Game::Slime::SlimeState;
+        return state == SlimeState::Sucked || state == SlimeState::Held || state == SlimeState::Launched;
+    }
+
     // 横幅。大きくすると横に広がる
     const float BODY_WIDTH = 1.20f;
 
@@ -53,6 +77,28 @@ namespace
 
     const float BABY_WIDTH = 1.18f;
     const float BABY_HEIGHT = 1.10f;
+
+    //*---------------------------------------------------------------------------------------
+    //*【?】子スライムの表面に沿う目の頂点を作る
+    //*
+    //* [引数]
+    //* x : 顔の横方向のローカル座標
+    //* y : 足元からの高さ
+    //*
+    //* [返値]
+    //* 目の描画に使う頂点
+    //*----------------------------------------------------------------------------------------
+    VERTEX3D ChildEyeVertex(float x, float y)
+    {
+        const float widthSq = BABY_WIDTH * BABY_WIDTH;
+        const float heightSq = BABY_HEIGHT * BABY_HEIGHT;
+        const float inside = 1.0f - x * x / widthSq - y * y / heightSq;
+        VERTEX3D vertex{};
+        vertex.pos = VGet(x, y, BABY_WIDTH * sqrtf((std::max)(0.0f, inside)) + 0.008f);
+        vertex.norm = VNorm(VGet(x / widthSq, y / heightSq, vertex.pos.z / widthSq));
+        vertex.dif = GetColorU8(8, 15, 32, 255);
+        return vertex;
+    }
 
     // 半楕円の丸いドーム。底面を閉じ、頭には尖りを作らない。
     VECTOR BabyShape(float v, float phi)
@@ -198,18 +244,20 @@ void SlimeVisual::Setup()
 }
 
 //*---------------------------------------------------------------------------------------
-//*【?】更新
+//*【?】移動状態に合わせて変形・表情・飛行エフェクトを更新する
 //*
 //* [引数]
-//* slime     : スライムの参照
-//* deltaTime : デルタタイム
-//* 
-//* [返値]なし
+//* slime : 表示するスライム
+//* deltaTime : 前フレームからの経過時間（秒）
+//*
+//* [返値]
+//* なし
 //*----------------------------------------------------------------------------------------
 void SlimeVisual::Update(const SlimeObject& slime, float deltaTime)
 {
     const auto& runtime = slime.GetRuntime();
 
+    UpdateVacuumPresentation(slime, deltaTime);
     UpdateDeformation(slime, deltaTime);
 
     if (runtime.splitPhase ==
@@ -223,6 +271,68 @@ void SlimeVisual::Update(const SlimeObject& slime, float deltaTime)
     }
 
     RefreshMesh(slime);
+}
+
+//*---------------------------------------------------------------------------------------
+//*【?】吸引・吸着中は身をよじり、射出中は前転と泡の軌跡を更新する
+//*
+//* [引数]
+//* slime : 表示するスライム
+//* deltaTime : 前フレームからの経過時間（秒）
+//*
+//* [返値]
+//* なし
+//*----------------------------------------------------------------------------------------
+void SlimeVisual::UpdateVacuumPresentation(const SlimeObject& slime, float deltaTime)
+{
+    const auto& runtime = slime.GetRuntime();
+    const float fullTurn = 2.0f * DX_PI_F;
+    if (runtime.state != Game::Slime::SlimeState::Launched)
+    {
+        m_FlightRollAngle = 0.0f;
+        m_FlightTrailCooldown = 0.0f;
+        if (!UsesVacuumPose(runtime.state))
+        {
+            m_StrugglePhase = 0.0f;
+            return;
+        }
+
+        // 顔をプレイヤー側に見せたまま、前後に傾いた軸で左右へ身をよじる。
+        VECTOR toCamera = VSub(GetCameraPosition(), slime.GetPosition());
+        toCamera.y = 0.0f;
+        if (VSquareSize(toCamera) > 0.000001f)
+        {
+            m_VacuumFaceForward = VNorm(toCamera);
+        }
+        m_StrugglePhase = std::fmod(m_StrugglePhase + fullTurn * STRUGGLE_CYCLES_PER_SECOND * deltaTime, fullTurn);
+        const VECTOR twistAxis = VNorm(VAdd(m_VacuumFaceForward, VGet(0, 1, 0)));
+        m_VacuumRotation = MGetRotAxis(twistAxis, STRUGGLE_ANGLE * std::sin(m_StrugglePhase));
+        return;
+    }
+
+    m_StrugglePhase = 0.0f;
+    const VECTOR forward = VNorm(runtime.velocity);
+    m_VacuumFaceForward = forward;
+    const VECTOR rollAxis = CrossVector(VGet(0, 1, 0), forward);
+    m_FlightRollAngle = std::fmod(m_FlightRollAngle + fullTurn * FLIGHT_ROLL_TURNS_PER_SECOND * deltaTime, fullTurn);
+    m_VacuumRotation = MGetRotAxis(rollAxis, m_FlightRollAngle);
+
+    m_FlightTrailCooldown -= deltaTime;
+    if (m_FlightTrailCooldown > 0.0f)
+    {
+        return;
+    }
+    // 長いフレームでも一度に大量の泡を生成しない。
+    m_FlightTrailCooldown = FLIGHT_TRAIL_INTERVAL + std::fmod(m_FlightTrailCooldown, FLIGHT_TRAIL_INTERVAL);
+    auto* effects = Master::mpEffectManager;
+    const int handle = effects->PlayEffect3D("Bubble");
+    if (handle >= 0)
+    {
+        const float radius = runtime.radius * 2.0f;
+        const VECTOR tail = VSub(slime.GetPosition(), VScale(forward, radius));
+        effects->SetPosEffect3D(handle, tail);
+        effects->SetScaleEffect3D(handle, VGet(radius, radius, radius));
+    }
 }
 
 //*---------------------------------------------------------------------------------------
@@ -315,13 +425,21 @@ void SlimeVisual::RefreshMesh(const SlimeObject& slime)
 }
 
 //*---------------------------------------------------------------------------------------
-//*【?】見た目をリセット
+//*【?】変形・表情・飛行中の回転と泡の発生間隔を初期状態に戻す
 //*
-//* [引数]なし
-//* [返値]なし
+//* [引数]
+//* なし
+//*
+//* [返値]
+//* なし
 //*----------------------------------------------------------------------------------------
 void SlimeVisual::Reset()
 {
+    m_FlightRollAngle = 0.0f;
+    m_StrugglePhase = 0.0f;
+    m_VacuumFaceForward = VGet(0, 0, 1);
+    m_VacuumRotation = MGetIdent();
+    m_FlightTrailCooldown = 0.0f;
     // positionは本体の基準位置、velocityは更新1回で動く量。Yのプラスは上。
     velocity = VGet(0.0f, 0.0f, 0.0f);
 
@@ -457,12 +575,13 @@ void SlimeVisual::CreateRainbowMesh()
 }
 
 //*---------------------------------------------------------------------------------------
-//*【?】子供スライムメッシュの作成
+//*【?】子スライムの体と通常・射出用の目の形状を作成する
 //*
 //* [引数]
-//* color : 色
-//* 
-//* [返値]なし
+//* color : 体の色（1＝赤、2＝青、3＝緑）
+//*
+//* [返値]
+//* なし
 //*----------------------------------------------------------------------------------------
 void SlimeVisual::CreateChildMesh(int color)
 {
@@ -480,6 +599,7 @@ void SlimeVisual::CreateChildMesh(int color)
 
     m_ChildBodySource.clear();
     m_ChildEyeSource.clear();
+    m_ChildSurprisedEyeSource.clear();
 
 
     // --------------------------------------------------
@@ -533,15 +653,12 @@ void SlimeVisual::CreateChildMesh(int color)
         for (int i = 0; i <= EYE_SEGMENTS; ++i)
         {
             float a = (i - 1) * DX_PI_F * 2.0f / EYE_SEGMENTS;
-            float x = (eye == 0 ? -1.0f : 1.0f) * BABY_WIDTH * 0.23f;
-            float y = BABY_HEIGHT * 0.57f;
-            if (i > 0) { x += cosf(a) * BABY_WIDTH * 0.064f; y += sinf(a) * BABY_HEIGHT * 0.15f; }
-            float inside = 1.0f - x * x / (BABY_WIDTH * BABY_WIDTH) - y * y / (BABY_HEIGHT * BABY_HEIGHT);
-            VERTEX3D v = {};
-            v.pos = VGet(x, y, BABY_WIDTH * sqrtf(inside > 0.0f ? inside : 0.0f) + 0.008f);
-            v.norm = VNorm(VGet(x / (BABY_WIDTH * BABY_WIDTH), y / (BABY_HEIGHT * BABY_HEIGHT), v.pos.z / (BABY_WIDTH * BABY_WIDTH)));
-            v.dif = GetColorU8(8, 15, 32, 255);
-            m_ChildEyeSource.push_back(v);
+            const float centerX = (eye == 0 ? -1.0f : 1.0f) * BABY_WIDTH * 0.23f;
+            const float offsetX = i > 0 ? cosf(a) * BABY_WIDTH * 0.064f : 0.0f;
+            const float offsetY = i > 0 ? sinf(a) * BABY_HEIGHT * 0.15f : 0.0f;
+            const float y = BABY_HEIGHT * 0.57f + offsetY;
+            m_ChildEyeSource.push_back(ChildEyeVertex(centerX + offsetX, y));
+            m_ChildSurprisedEyeSource.push_back(ChildEyeVertex(centerX + offsetX * SURPRISED_EYE_WIDTH_SCALE, y));
         }
         for (int i = 0; i < EYE_SEGMENTS; ++i)
         {
@@ -603,12 +720,13 @@ void SlimeVisual::UpdateDeformation(const SlimeObject& slime, float deltaTime)
 }
 
 //*---------------------------------------------------------------------------------------
-//*【?】レインボースライムメッシュ情報の更新
+//*【?】虹色スライムの形状と法線に吸引中の揺れと射出中の前転を反映する
 //*
 //* [引数]
-//* slime : スライムの参照
-//* 
-//* [返値]なし
+//* slime : 表示するスライム
+//*
+//* [返値]
+//* なし
 //*----------------------------------------------------------------------------------------
 void SlimeVisual::UpdateRainbowMesh(const SlimeObject& slime)
 {
@@ -623,6 +741,7 @@ void SlimeVisual::UpdateRainbowMesh(const SlimeObject& slime)
         return;
     }
 
+    const bool vacuumPose = UsesVacuumPose(slime.GetRuntime().state);
     float scaleY = squashScale;
     float scaleXZ = 1.0f / sqrtf(scaleY);
 
@@ -768,7 +887,7 @@ void SlimeVisual::UpdateRainbowMesh(const SlimeObject& slime)
             }
 
             // 本体は常に虹色。数字キーの選択色は赤ちゃんにだけ使う。
-            VECTOR local = normalLocal;
+            const VECTOR local = vacuumPose ? VTransformSR(normalLocal, m_VacuumRotation) : normalLocal;
 
             // 本体の位置＋本体から見た頂点位置で、ステージ内の座標に変換する。
             vertices[index].pos = VAdd(position, local);
@@ -884,39 +1003,44 @@ void SlimeVisual::UpdateRainbowMesh(const SlimeObject& slime)
             // 面がつぶれた場合の安全な予備値
             int row = static_cast<int>(i) / (LON + 1);
 
-            vertices[i].norm = row > LAT / 2 ? VGet(0.0f, -1.0f, 0.0f) : VGet(0.0f, 1.0f, 0.0f);
+            const VECTOR poleNormal = row > LAT / 2 ? VGet(0, -1, 0) : VGet(0, 1, 0);
+            vertices[i].norm = vacuumPose ? VTransformSR(poleNormal, m_VacuumRotation) : poleNormal;
         }
     }
 }
 
 
 //*---------------------------------------------------------------------------------------
-//*【?】子供スライムメッシュ情報の更新
+//*【?】子スライムの体と目に吸引中の揺れと射出中の前転を反映する
 //*
 //* [引数]
-//* slime : スライムの参照
-//* 
-//* [返値]なし
+//* slime : 表示するスライム
+//*
+//* [返値]
+//* なし
 //*----------------------------------------------------------------------------------------
 void SlimeVisual::UpdateChildMesh(const SlimeObject& slime)
 {
     const auto& runtime = slime.GetRuntime();
     const float r = runtime.radius / BABY_WIDTH;
 
-    // 地面の法線を上方向として設定
-    const VECTOR up = VNorm(runtime.groundNormal);
-    VECTOR direction = slime.GetDirection();
-
-    // 地面に対して垂直な成分を取り出す
-    VECTOR normalComponent = VScale(up, VDot(direction, up));
-
-    // 垂直な成分を引くと、地面に沿う方向が残る。
-    VECTOR forward = VSub(direction, normalComponent);
-
-    // 向きはそのままで、長さを1にそろえる。
-    if (VSquareSize(forward) > 0.000001f)
+    const bool vacuumPose = UsesVacuumPose(runtime.state);
+    VECTOR up;
+    VECTOR forward;
+    if (vacuumPose)
     {
-        forward = VNorm(forward);
+        up = VTransformSR(VGet(0, 1, 0), m_VacuumRotation);
+        forward = VTransformSR(m_VacuumFaceForward, m_VacuumRotation);
+    }
+    else
+    {
+        up = VNorm(runtime.groundNormal);
+        const VECTOR direction = slime.GetDirection();
+        forward = VSub(direction, VScale(up, VDot(direction, up)));
+        if (VSquareSize(forward) > 0.000001f)
+        {
+            forward = VNorm(forward);
+        }
     }
 
     // 右
@@ -970,7 +1094,7 @@ void SlimeVisual::UpdateChildMesh(const SlimeObject& slime)
         };
 
     transform(m_ChildBodySource, m_Body.vertices);
-    transform(m_ChildEyeSource, m_Eyes.vertices);
+    transform(vacuumPose ? m_ChildSurprisedEyeSource : m_ChildEyeSource, m_Eyes.vertices);
 
 }
 
@@ -1003,24 +1127,19 @@ void SlimeVisual::UpdateFaceDirection(const SlimeObject& slime)
 }
 
 //*---------------------------------------------------------------------------------------
-//*【?】レインボースライムの顔表示
+//*【?】状態に応じた表情を描画し、吸引中と射出中の驚き顔に体の姿勢を反映する
 //*
 //* [引数]
-//* slime : スライムの参照
-//* 
-//* [返値]なし
+//* slime : 表示するスライム
+//*
+//* [返値]
+//* なし
 //*----------------------------------------------------------------------------------------
 void SlimeVisual::DrawRainbowFace(const SlimeObject& slime) const
 {
-    // 0 は「表情なし」
-    if (currentFace == 0)
-    {
-        return;
-    }
-
-    // currentFaceは1～5。0は表情なし。
-    int graphHandle = currentFace >= 1 && currentFace <= 5
-        ? faceHandles[currentFace - 1] : -1;
+    const bool vacuumPose = UsesVacuumPose(slime.GetRuntime().state);
+    const int face = vacuumPose && faceHandles[SURPRISED_FACE - 1] >= 0 ? SURPRISED_FACE : currentFace;
+    const int graphHandle = face > 0 ? faceHandles[face - 1] : -1;
 
     // 画像の読み込み失敗時は何もしない
     if (graphHandle < 0)
@@ -1039,41 +1158,20 @@ void SlimeVisual::DrawRainbowFace(const SlimeObject& slime) const
 
     const VECTOR& position = slime.GetPosition();
 
-    VECTOR cameraPosition = GetCameraPosition();
-    float cameraSideZ = cameraPosition.z < position.z ? -1.0f : 1.0f;
-    const float MOVE_DIRECTION_POWER = 1.00f;
-    const float CAMERA_VISIBLE_POWER = 0.55f;
-    VECTOR faceForward = VGet(faceTurnX * MOVE_DIRECTION_POWER, 0.0f, cameraSideZ * CAMERA_VISIBLE_POWER);
-
-    if (VSquareSize(faceForward) < 0.000001f)
+    VECTOR faceUp = VGet(0, 1, 0);
+    VECTOR faceForward;
+    if (vacuumPose)
     {
-        faceForward = VGet(1.0f, 0.0f, cameraSideZ * CAMERA_VISIBLE_POWER);
-    }
-
-    faceForward = VNorm(faceForward);
-
-    VECTOR worldUp = VGet(0.0f, 1.0f, 0.0f);
-    VECTOR faceRight = CrossVector(worldUp, faceForward);
-
-    if (VSquareSize(faceRight) < 0.000001f)
-    {
-        faceRight = VGet(1.0f, 0.0f, 0.0f);
+        faceUp = VTransformSR(faceUp, m_VacuumRotation);
+        faceForward = VTransformSR(m_VacuumFaceForward, m_VacuumRotation);
     }
     else
     {
-        faceRight = VNorm(faceRight);
+        const float cameraSideZ = GetCameraPosition().z < position.z ? -1.0f : 1.0f;
+        const float CAMERA_VISIBLE_POWER = 0.55f;
+        faceForward = VNorm(VGet(faceTurnX, 0.0f, cameraSideZ * CAMERA_VISIBLE_POWER));
     }
-
-    VECTOR faceUp = CrossVector(faceForward, faceRight);
-
-    if (VSquareSize(faceUp) < 0.000001f)
-    {
-        faceUp = VGet(0.0f, 1.0f, 0.0f);
-    }
-    else
-    {
-        faceUp = VNorm(faceUp);
-    }
+    const VECTOR faceRight = CrossVector(faceUp, faceForward);
 
     // 顔全体の横幅と高さ
     const float faceWidth = radius * 1.55f;
@@ -1108,7 +1206,7 @@ void SlimeVisual::DrawRainbowFace(const SlimeObject& slime) const
         {
             const VERTEX3D& src = vertices[srcIndex[corner]];
 
-            // カメラ側を向いていない面には顔を貼らない。
+            // 顔の正面を向いている面だけに画像を貼る。
             // 0より少し大きくすることで、真横まで顔が回り込むのを防ぐ。
             float facing = VDot(src.norm, faceForward);
 
@@ -1231,6 +1329,27 @@ void SlimeVisual::OnLand(float impactSpeed)
     squashVelocity -= 7.0f * strength;
 }
 
+
+
+//*---------------------------------------------------------------------------------------
+//*【?】分裂時のエフェクトを再生する
+//*
+//* [引数]
+//* position : 位置
+//* radius : エフェクトの大きさ
+//* 
+//* [返値]なし
+//*----------------------------------------------------------------------------------------
+void SlimeVisual::PlaySplitEffect(const VECTOR& position, float radius)
+{
+    auto* effects = Master::mpEffectManager;
+    const int handle = effects->PlayEffect3D("SlimeExplosion");
+    if (handle >= 0)
+    {
+        effects->SetPosEffect3D(handle, position);
+        effects->SetScaleEffect3D(handle, VGet(radius, radius, radius));
+    }
+}
 
 
 float SlimeVisual::GetSupportAmount(float x, float z, float centerY, float r) const

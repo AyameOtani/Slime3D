@@ -3,6 +3,8 @@
 #include "SlimeObject.h"
 #include "ObjectPool.h"
 
+class Stage;
+
 // ***************************************************************************************
 // ---------------------------------------------------------------------------------------
 /* --- @:SlimeManager Class --- */
@@ -30,9 +32,14 @@ private:
 
 
     SlimeObject* m_NozzleSlime = nullptr; // 大きい個体用の吸着枠
-    std::vector<SlimeObject*> m_PendingSplits;
+    struct SplitRequest
+    {
+        SlimeObject* projectile;
+        SlimeObject* target; // 壁に当たった場合は nullptr
+    };
+    std::vector<SplitRequest> m_PendingSplits;
     void InitializeSpawn(SlimeObject* obj, const SlimeDef::SlimeSpawnParams& spawn);
-    void SplitPair(SlimeObject& parent);
+    void SplitPair(SlimeObject& parent, SlimeObject& sibling);
     Game::SuctionInput m_Suction;   // 吸引データ
     int m_CapturedCount;            // 捕まえた数
 
@@ -57,6 +64,7 @@ public:
     
     void ResetCaptureStats();       // 捕獲統計をリセットする
     void SetSuction(const Game::SuctionInput& suction);
+    const SlimeObject* GetNozzleSlime() const { return m_NozzleSlime; }
     bool OwnsNozzle(const SlimeObject* obj) const { return m_NozzleSlime == obj; }
     void ReleaseNozzle(const SlimeObject* obj)
     {
@@ -65,7 +73,8 @@ public:
             m_NozzleSlime = nullptr;
         }
     }
-    void QueueSplit(SlimeObject& parent) { m_PendingSplits.push_back(&parent); }
+    bool TrySplitOnSlimeHit(SlimeObject& projectile, const VECTOR& from, const VECTOR& to, const Stage& stage);
+    bool QueueSplit(SlimeObject& projectile, const VECTOR& away, SlimeObject* target = nullptr);
     void ProcessSplits();
     const Game::SuctionInput& GetSuction() const { return m_Suction; }
     int GetCapturedCount() const { return m_CapturedCount; }
