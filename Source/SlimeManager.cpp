@@ -1,7 +1,9 @@
 #include "SlimeManager.h"
+#include <algorithm>
 #include <cmath>
 #include <limits>
 #include "Stage.h"
+#include "PlayerObject.h"
 #include "Master.h"
 
 using namespace Game::Slime;
@@ -73,6 +75,21 @@ bool SlimeManager::Setup()
         },
     };
 
+    auto& shooter = m_SlimeDefinition[UINT_CAST(SLIME_TYPE::SHOOTING)];
+    shooter = m_SlimeDefinition[UINT_CAST(SLIME_TYPE::NORMAL)];
+    for (auto& size : shooter.sizes)
+    {
+        size.moveSpeed *= Shooter::MOVE_SPEED_SCALE;
+    }
+
+    // 半径・移動速度・合体時間は通常型と共通。着地後の待ち時間を分裂段階ごとに設定する。
+    auto& jump = m_SlimeDefinition[UINT_CAST(SLIME_TYPE::JUMP)];
+    jump = m_SlimeDefinition[UINT_CAST(SLIME_TYPE::NORMAL)];
+    jump.sizes[UINT_CAST(SLIME_SPLIT_PHASE::PHASE_0)].jumpInterval = 1.5f;
+    jump.sizes[UINT_CAST(SLIME_SPLIT_PHASE::PHASE_1)].jumpInterval = 1.1f;
+    jump.sizes[UINT_CAST(SLIME_SPLIT_PHASE::PHASE_2)].jumpInterval = 0.75f;
+    jump.sizes[UINT_CAST(SLIME_SPLIT_PHASE::PHASE_3)].jumpInterval = 0.45f;
+
     //////////////////////////////////////////////////////////////////////////////////////////
     //
     // スライムプールのセットアップ
@@ -121,6 +138,8 @@ bool SlimeManager::Setup()
 //*----------------------------------------------------------------------------------------
 void SlimeManager::Finalize()
 {
+    m_ShooterTarget.reset();
+    m_PaintShots.clear();
     m_NozzleSlime = nullptr;
     m_PendingSplits.clear();
     // プールの開放
@@ -494,6 +513,56 @@ void SlimeManager::SplitPair(SlimeObject& parent, SlimeObject& sibling)
 }
 
 //*---------------------------------------------------------------------------------------
+//*【?】発射時の色と半径を保持するペイント弾を生成する
+//*
+//* [引数] from : 個体の中心、target : 狙い位置、radius : 個体の半径、color : 塗装色
+//* [返値] なし
+//*----------------------------------------------------------------------------------------
+void SlimeManager::FirePaintShot(VECTOR from, VECTOR target, float radius, Game::PAINT_COLOR color)
+{
+    m_PaintShots.emplace_back(from, target, radius, color);
+}
+
+//*---------------------------------------------------------------------------------------
+//*【?】飛行中の弾を進め、プレイヤーへの命中を通知し、消えた弾をまとめて取り除く
+//*
+//* [引数] stage : 地形、player : プレイヤー、dt : ゲーム時間（秒）
+//* [返値] なし
+//*----------------------------------------------------------------------------------------
+void SlimeManager::UpdatePaintShots(Stage& stage, PlayerObject& player, float dt)
+{
+    if (!m_ShooterTarget || dt <= 0.0f)
+    {
+        return;
+    }
+    const VECTOR current = player.GetPaintAimPoint();
+    const auto finished = [&](SlimePaintShot& shot)
+    {
+        const auto result = shot.Update(dt, stage, *m_ShooterTarget, current);
+        if (result == SlimePaintShot::Result::HitPlayer)
+        {
+            player.OnPaintShotHit(shot.GetColor());
+        }
+        return result != SlimePaintShot::Result::Flying;
+    };
+    m_PaintShots.erase(std::remove_if(m_PaintShots.begin(), m_PaintShots.end(), finished), m_PaintShots.end());
+}
+
+//*---------------------------------------------------------------------------------------
+//*【?】ステージ内を飛行中のペイント弾を描画する
+//*
+//* [引数] なし
+//* [返値] なし
+//*----------------------------------------------------------------------------------------
+void SlimeManager::DrawPaintShots() const
+{
+    for (const auto& shot : m_PaintShots)
+    {
+        shot.Draw();
+    }
+}
+
+//*---------------------------------------------------------------------------------------
 //*【?】スライムの合体処理（未実装）
 //*
 //* [引数]
@@ -518,6 +587,8 @@ void SlimeManager::MergerSlime()
 //*----------------------------------------------------------------------------------------
 void SlimeManager::ResetCaptureStats()
 {
+    m_ShooterTarget.reset();
+    m_PaintShots.clear();
     m_NozzleSlime = nullptr;
     m_PendingSplits.clear();
     m_Suction = {};

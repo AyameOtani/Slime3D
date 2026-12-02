@@ -8,9 +8,6 @@ using namespace Helper::Math;
 
 namespace
 {
-	constexpr float PLAYER_TEST_RADIUS				= 0.5f;		// プレイヤーのテスト用半径
-	constexpr float PLAYER_TEST_HEIGHT				= 1.0f;		// プレイヤーのテスト用高さ
-    constexpr float PLAYER_COLLISION_RADIUS         = 0.5f;     // プレイヤーの衝突半径
 	constexpr float GROUNDED_FRICTION_COEFFICIENT	= 0.86f;	// 接地時の摩擦係数
 	constexpr float AIRBORNE_FRICTION_COEFFICIENT	= 0.985;	// 空中時の摩擦係数
 	constexpr float GRAVITY							= 30.0f;
@@ -41,6 +38,17 @@ PlayerObject::PlayerObject()
 PlayerObject::~PlayerObject()
 {
 
+}
+
+//*---------------------------------------------------------------------------------------
+//*【?】プレイヤーにペイント弾が命中したことを受け取る
+//*
+//* [引数] color : 発射したスライムの塗装色
+//* [返値] なし
+//*----------------------------------------------------------------------------------------
+void PlayerObject::OnPaintShotHit(Game::PAINT_COLOR /*color*/)
+{
+	// スタンなどの命中効果はここに追加する。
 }
 
 //*---------------------------------------------------------------------------------------
@@ -177,7 +185,7 @@ void PlayerObject::Update()
 
 	// 一度の移動距離が大きい場合は、小分けにして衝突を調べる
 	const float travelDistance = VSize(m_Velocity) * m_DeltaTime;
-	const float maxStepDistance = PLAYER_COLLISION_RADIUS * 0.5f;
+	const float maxStepDistance = BODY_RADIUS * 0.5f;
 
 	const int stepCount = (std::max)(
 		1,
@@ -207,7 +215,7 @@ void PlayerObject::Update()
 		stage->ResolveSphere(
 			position,
 			m_Velocity,
-			PLAYER_COLLISION_RADIUS,
+			BODY_RADIUS,
 			m_IsGrounded,
 			impact,
 			wall,
@@ -260,10 +268,10 @@ void PlayerObject::Draw()
 
 	VECTOR pos1 = crntPos;
 	VECTOR pos2 = pos1;
-	pos2.y += PLAYER_TEST_HEIGHT;	// 高さ
+	pos2.y += BODY_HEIGHT;	// 高さ
 	
 	// プレイヤーを仮でカプセルで描画
-	DrawCapsule3D(pos1, pos2, PLAYER_TEST_RADIUS, 32, GetColor(255, 64, 64), GetColor(255, 255, 255), true);
+	DrawCapsule3D(pos1, pos2, BODY_RADIUS, 32, GetColor(255, 64, 64), GetColor(255, 255, 255), true);
 }
 
 
@@ -279,10 +287,10 @@ void PlayerObject::DrawShadow()
 
 	VECTOR pos1 = crntPos;
 	VECTOR pos2 = pos1;
-	pos2.y += PLAYER_TEST_HEIGHT;	// 高さ
+	pos2.y += BODY_HEIGHT;	// 高さ
 	
 	// プレイヤーを仮でカプセルで描画
-	DrawCapsule3D(pos1, pos2, PLAYER_TEST_RADIUS, 32, GetColor(255, 64, 64), GetColor(255, 255, 255), true);
+	DrawCapsule3D(pos1, pos2, BODY_RADIUS, 32, GetColor(255, 64, 64), GetColor(255, 255, 255), true);
 }
 
 

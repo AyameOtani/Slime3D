@@ -3,6 +3,9 @@
 #include "GameDefinitions.h"
 #include "SlimeVisual.h"
 
+class Stage;
+class SlimeManager;
+
 namespace SlimeDef = Game::Slime;
 
 // ***************************************************************************************
@@ -22,6 +25,9 @@ private:
 	bool m_HasPaintPoint = false;
 	bool m_ReturnRequested;									// プールに返却をリクエスト
 	VECTOR m_LastPaintPoint;	// 最後に塗った箇所
+
+	int m_ShotsRemaining = 0;
+	float m_ShotTimer = 0.0f; // 次のバーストまたは連射中の次弾までの秒数
 
 	float m_StunTime = 0.0f;
 	VECTOR m_SplitNormal{};
@@ -54,6 +60,12 @@ public:
 	}
 
 private:
+	void ResetShooting();
+	bool UpdateShooting(SlimeManager& manager, float dt);
+	void UpdateWanderDirection(float dt);
+	bool PrepareFreeMovement(const Stage& stage, float dt, VECTOR& velocity);
+	bool TryPaintGround(Stage& stage, const Game::SurfaceHit& hit, bool landed);
+	void PlayPaintEffect(const VECTOR& position);
 	bool UpdateVacuum(const Game::SuctionInput& suction, float dt);
 	void UpdateFlight(float dt);
 	void FollowNozzle(const Game::SuctionInput& suction);

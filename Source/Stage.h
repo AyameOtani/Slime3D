@@ -23,6 +23,8 @@ public:
     const std::vector<Game::BoxCollider>& GetBoxes() const;
     static Stage* Active();
     bool OverlapsHorizontalBounds(const VECTOR& position, float radius) const;
+    static constexpr float PAINTABLE_FLOOR_NORMAL_Y = 0.55f;
+    bool SweepSphere(VECTOR from, VECTOR to, float radius, Game::SurfaceHit& hit, float& fraction) const;
     bool BlocksSegment(VECTOR from, VECTOR to) const;
     bool FindFloor(float x, float z, float minY, float maxY, float& y, VECTOR* normal = nullptr) const;
     bool BabyCanStand(float x, float z, float currentY, float radius, float& y) const;

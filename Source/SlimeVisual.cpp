@@ -100,8 +100,70 @@ namespace
         return vertex;
     }
 
-    // 半楕円の丸いドーム。底面を閉じ、頭には尖りを作らない。
-    VECTOR BabyShape(float v, float phi)
+    struct BodyRing
+    {
+        float radius;
+        float height;
+        float forwardOffset = 0.0f;
+        float slope = 0.0f;
+    };
+
+    constexpr int CROWN_ROWS = 3;
+    constexpr float JUMP_TIP_LIFT = 0.72f;
+    constexpr float JUMP_TIP_TAPER = 0.40f;
+    constexpr float PEN_TIP_SLOPE = 0.75f;
+    // ペン先の寸法は体の半幅に対する比率。先端は斜めに切った平面にする。
+    constexpr BodyRing PEN_END  = { 0.24f, 0.37f, 1.00f, PEN_TIP_SLOPE };
+    constexpr BodyRing PEN_BASE = { 0.34f, 0.04f, 0.40f, PEN_TIP_SLOPE };
+
+    //*---------------------------------------------------------------------------------------
+    //*【?】通常型の輪をもとに、頭の上部だけをしずく形またはペン先に整える
+    //* [引数] type : 種類、row : 頭頂から数えた段、width : 体の半幅、height : 全高、ring : 元の輪
+    //* [返値] 底から測った輪の高さ・半径と、正面へのずれ・傾き
+    //*----------------------------------------------------------------------------------------
+    BodyRing ShapeCrown(Slime::SLIME_TYPE type, int row, float width, float height, BodyRing ring)
+    {
+        if (row >= CROWN_ROWS)
+        {
+            return ring;
+        }
+        if (type == Slime::SLIME_TYPE::JUMP)
+        {
+            const float tip = 1.0f - static_cast<float>(row) / CROWN_ROWS;
+            ring.height += width * JUMP_TIP_LIFT * tip * tip;
+            ring.radius *= 1.0f - JUMP_TIP_TAPER * tip;
+        }
+        else if (type == Slime::SLIME_TYPE::SHOOTING)
+        {
+            const BodyRing& pen = row < 2 ? PEN_END : PEN_BASE;
+            ring.radius = row == 0 ? 0.0f : width * pen.radius;
+            ring.height = height + width * pen.height;
+            ring.forwardOffset = width * pen.forwardOffset;
+            ring.slope = pen.slope;
+        }
+        return ring;
+    }
+
+    //*---------------------------------------------------------------------------------------
+    //*【?】輪の上の一点を、ペン先の向きと傾きも含めたローカル座標に変換する
+    //* [引数] ring : 輪の形状、dx・dz : 円周上の方向、forward : 水平な正面方向
+    //* [返値] 足元を基準とした頂点の位置
+    //*----------------------------------------------------------------------------------------
+    VECTOR RingPoint(const BodyRing& ring, float dx, float dz, const VECTOR& forward)
+    {
+        const float x = ring.radius * dx;
+        const float z = ring.radius * dz;
+        return VGet(x + forward.x * ring.forwardOffset,
+                    ring.height - ring.slope * (x * forward.x + z * forward.z),
+                    z + forward.z * ring.forwardOffset);
+    }
+
+    //*---------------------------------------------------------------------------------------
+    //*【?】子スライムの丸いドームと平らな底面の輪を求める
+    //* [引数] v : 頭頂から底面までの割合
+    //* [返値] 変形前の輪
+    //*----------------------------------------------------------------------------------------
+    BodyRing BabyRing(float v)
     {
         float ring, height;
         if (v <= 0.90f)
@@ -115,7 +177,7 @@ namespace
             ring = BABY_WIDTH * (1.0f - v) / 0.10f;
             height = 0.0f;
         }
-        return VGet(cosf(phi) * ring, -1.0f + height, sinf(phi) * ring);
+        return { ring, height };
     }
 
     // 分裂演出の長さ（更新回数）
@@ -508,7 +570,7 @@ void SlimeVisual::EnsureMesh(const SlimeObject& slime)
 
     // 同じ形状・色なら、作り直さない。
     if (m_MeshReady &&
-        m_IsRainbow == isRainbow &&
+        m_IsRainbow == isRainbow && m_BuiltType == runtime.type &&
         (isRainbow || m_BuiltColor == color))
     {
         return;
@@ -526,11 +588,12 @@ void SlimeVisual::EnsureMesh(const SlimeObject& slime)
     //
     else
     {
-        CreateChildMesh(color);
+        CreateChildMesh(color, runtime.type);
     }
 
     m_IsRainbow = isRainbow;
     m_BuiltColor = color;
+    m_BuiltType = runtime.type;
     m_MeshReady = true;
 }
 
@@ -579,11 +642,12 @@ void SlimeVisual::CreateRainbowMesh()
 //*
 //* [引数]
 //* color : 体の色（1＝赤、2＝青、3＝緑）
+//* type : 頭の輪郭を決めるスライムの種類
 //*
 //* [返値]
 //* なし
 //*----------------------------------------------------------------------------------------
-void SlimeVisual::CreateChildMesh(int color)
+void SlimeVisual::CreateChildMesh(int color, Slime::SLIME_TYPE type)
 {
     // 1=赤、2=青、3=緑。範囲外なら赤にする。
     if (color < 1 || color > 3)
@@ -628,18 +692,40 @@ void SlimeVisual::CreateChildMesh(int color)
     // --------------------------------------------------
     for (int y = 0; y <= BABY_LAT; ++y)
     {
+        const float v = static_cast<float>(y) / BABY_LAT;
+        const BodyRing base = BabyRing(v);
+        const BodyRing ring = ShapeCrown(type, y, BABY_WIDTH, BABY_HEIGHT, base);
         for (int x = 0; x <= BABY_LON; ++x)
         {
-            float v = static_cast<float>(y) / BABY_LAT;
             float phi = x == BABY_LON ? 0.0f : static_cast<float>(x) / BABY_LON * DX_PI_F * 2.0f;
-            VECTOR local = BabyShape(v, phi);
             VERTEX3D vertex = {};
-            vertex.pos = VGet(local.x, local.y + 1.0f, local.z);
-            VECTOR n = v > 0.90f ? VGet(0.0f, -1.0f, 0.0f) : VGet(local.x / (BABY_WIDTH * BABY_WIDTH), (local.y + 1.0f) / (BABY_HEIGHT * BABY_HEIGHT), local.z / (BABY_WIDTH * BABY_WIDTH));
+            vertex.pos = RingPoint(ring, cosf(phi), sinf(phi), VGet(0, 0, 1));
+            VECTOR n = v > 0.90f ? VGet(0.0f, -1.0f, 0.0f) : VGet(vertex.pos.x / (BABY_WIDTH * BABY_WIDTH), base.height / (BABY_HEIGHT * BABY_HEIGHT), vertex.pos.z / (BABY_WIDTH * BABY_WIDTH));
             vertex.norm = VSquareSize(n) > 1.0e-12f ? VNorm(n) : VGet(0.0f, 1.0f, 0.0f);
-            vertex.dif = SlimeColor(color, (local.y + 1.0f) / BABY_HEIGHT);
+            vertex.dif = SlimeColor(color, base.height / BABY_HEIGHT);
             vertex.spc = GetColorU8(110, 110, 110, 255);
             m_ChildBodySource.push_back(vertex);
+        }
+    }
+
+    // 頭だけが変形するので、つなぎ目までの法線を生成時に一度求める。
+    if (type != Slime::SLIME_TYPE::NORMAL)
+    {
+        const int stride = BABY_LON + 1;
+        const VECTOR capNormal = type == Slime::SLIME_TYPE::SHOOTING
+            ? VNorm(VGet(0, 1, PEN_TIP_SLOPE)) : VGet(0, 1, 0);
+        for (int x = 0; x <= BABY_LON; ++x)
+        {
+            m_ChildBodySource[x].norm = capNormal;
+            for (int y = 1; y <= CROWN_ROWS; ++y)
+            {
+                const int row = y * stride;
+                const VECTOR across = VSub(m_ChildBodySource[row + (x + 1) % BABY_LON].pos,
+                                           m_ChildBodySource[row + (x + BABY_LON - 1) % BABY_LON].pos);
+                const VECTOR down = VSub(m_ChildBodySource[row + stride + x].pos,
+                                         m_ChildBodySource[row - stride + x].pos);
+                m_ChildBodySource[row + x].norm = VNorm(CrossVector(across, down));
+            }
         }
     }
 
@@ -742,6 +828,9 @@ void SlimeVisual::UpdateRainbowMesh(const SlimeObject& slime)
     }
 
     const bool vacuumPose = UsesVacuumPose(slime.GetRuntime().state);
+    VECTOR forward = vacuumPose ? m_VacuumFaceForward : slime.GetDirection();
+    forward.y = 0.0f;
+    forward = VSquareSize(forward) > 0.000001f ? VNorm(forward) : VGet(0, 0, 1);
     float scaleY = squashScale;
     float scaleXZ = 1.0f / sqrtf(scaleY);
 
@@ -812,6 +901,8 @@ void SlimeVisual::UpdateRainbowMesh(const SlimeObject& slime)
 
         // 底なら0、頭なら1になる高さの割合。揺らす場所・垂らす場所の強さを分ける。
         float heightRate = heightFromBottom / BODY_HEIGHT;
+        const BodyRing ring = ShapeCrown(slime.GetRuntime().type, y, BODY_WIDTH, BODY_HEIGHT,
+                                         { ringRadius, heightFromBottom });
 
         // 底面は揺らさず、上側ほど揺らす
         float upperWeight = heightRate * heightRate;
@@ -838,7 +929,10 @@ void SlimeVisual::UpdateRainbowMesh(const SlimeObject& slime)
             // 縦に伸縮しても接地位置を変えない。
             // 名前にnormalがあるが、これは法線ではなく「通常スライム形状のローカル位置」。
             // Yを-radiusから作るので、底面を基準に上方向へ伸縮できる。
-            VECTOR normalLocal = VGet(directionX * ringRadius * radius * scaleXZ * ripple + upperWeight * swayX * radius, -radius + heightFromBottom * radius * scaleY, directionZ * ringRadius * radius * scaleXZ * ripple + upperWeight * swayZ * radius);
+            const VECTOR point = RingPoint(ring, directionX, directionZ, forward);
+            VECTOR normalLocal = VGet(point.x * radius * scaleXZ * ripple + upperWeight * swayX * radius,
+                                      -radius + point.y * radius * scaleY,
+                                      point.z * radius * scaleXZ * ripple + upperWeight * swayZ * radius);
 
             // ------------------------------------------------
             // 足場からはみ出た部分を垂らす
@@ -1164,6 +1258,12 @@ void SlimeVisual::DrawRainbowFace(const SlimeObject& slime) const
     {
         faceUp = VTransformSR(faceUp, m_VacuumRotation);
         faceForward = VTransformSR(m_VacuumFaceForward, m_VacuumRotation);
+    }
+    else if (slime.GetRuntime().type == Slime::SLIME_TYPE::SHOOTING)
+    {
+        faceForward = slime.GetDirection();
+        faceForward.y = 0.0f;
+        faceForward = VSquareSize(faceForward) > 0.000001f ? VNorm(faceForward) : VGet(0, 0, 1);
     }
     else
     {

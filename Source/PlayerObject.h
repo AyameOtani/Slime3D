@@ -25,6 +25,12 @@ private:
 	bool m_OldSpace;
 	float m_ImpactUponLandingEffectCoolDown;
 public:
+	static constexpr float BODY_RADIUS = 0.5f;
+	static constexpr float BODY_HEIGHT = 1.0f;
+
+	VECTOR GetPaintAimPoint() const { return VAdd(GetPosition(), VGet(0, BODY_HEIGHT * 0.5f, 0)); }
+	void OnPaintShotHit(Game::PAINT_COLOR color);
+
 	PlayerObject();
 	~PlayerObject();
 

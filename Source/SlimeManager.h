@@ -1,9 +1,12 @@
 #pragma once
 #include <memory>
+#include <optional>
+#include "Paint/SlimePaintShot.h"
 #include "SlimeObject.h"
 #include "ObjectPool.h"
 
 class Stage;
+class PlayerObject;
 
 // ***************************************************************************************
 // ---------------------------------------------------------------------------------------
@@ -30,6 +33,9 @@ private:
     // 生成したスライムたち
     std::vector<SlimeObject*> m_SpawnedSlimes;     
 
+
+    std::optional<VECTOR> m_ShooterTarget; // このフレーム開始時のプレイヤーの中心
+    std::vector<SlimePaintShot> m_PaintShots;
 
     SlimeObject* m_NozzleSlime = nullptr; // 大きい個体用の吸着枠
     struct SplitRequest
@@ -60,6 +66,11 @@ public:
     void ProcessReturnRequests();   // プールへの返却状態をチェックする
 
     bool SpawnSlime(const SlimeDef::SlimeSpawnParams& spawnParams); // スライムの生成
+    void SetShooterTarget(VECTOR target) { m_ShooterTarget = target; }
+    const std::optional<VECTOR>& GetShooterTarget() const { return m_ShooterTarget; }
+    void FirePaintShot(VECTOR from, VECTOR target, float radius, Game::PAINT_COLOR color);
+    void UpdatePaintShots(Stage& stage, PlayerObject& player, float dt);
+    void DrawPaintShots() const;
     void MergerSlime();             // スライムの合体
     
     void ResetCaptureStats();       // 捕獲統計をリセットする

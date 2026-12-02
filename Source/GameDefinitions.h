@@ -78,6 +78,19 @@ namespace Game
 			NUM
 		};
 
+		// シューター型の調整値。距離はワールド単位、時間は秒。
+		namespace Shooter
+		{
+			constexpr float MOVE_SPEED_SCALE = 0.6f;
+			constexpr float RANGE = 30.0f;
+			constexpr int BURST_COUNT = 3;
+			constexpr float SHOT_INTERVAL = 0.25f;
+			constexpr float MIN_COOLDOWN = 3.0f;
+			constexpr float MAX_COOLDOWN = 5.0f;
+			constexpr float PAINT_RADIUS_SCALE = 2.0f;
+			static_assert(BURST_COUNT > 0 && SHOT_INTERVAL > 0.0f);
+		}
+
 		/// @brief 分裂の段階
 		enum class SLIME_SPLIT_PHASE
 		{
@@ -113,6 +126,7 @@ namespace Game
 			float radius = 0.0f;
 			float moveSpeed = 0.0f;
 			float mergeDelay = 0.0f;
+			float jumpInterval = 0.0f; // ジャンプ型が着地してから次に跳ぶまでの秒数
 		};
 
 		/// @brief スライムの固定定義データ
@@ -134,7 +148,7 @@ namespace Game
 			float mergeCooldown = 0.0f;		// 合体できるまでの残り時間
 			float actionElapsed = 0.0f;		// この個体が次にジャンプ・発射などを行うまでの経過時間
 			bool isGrounded = false;		// 接地状態
-			bool isMoveDir = false;			// 移動方向を決定したか
+			float wanderTurnRemaining = 0.0f; // 次に歩く向きを選ぶまでの残り秒数
 			int color = 1;					// 0=虹（最大サイズのみ）、1=赤、2=青、3=緑
 			
 			SlimeState state				// 状態

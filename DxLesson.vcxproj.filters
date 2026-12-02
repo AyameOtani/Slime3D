@@ -195,6 +195,9 @@
     <ClCompile Include="Source\Debugger\Debugger.cpp">
       <Filter>ソース ファイル\Debug</Filter>
     </ClCompile>
+    <ClCompile Include="Source\Paint\SlimePaintShot.cpp">
+      <Filter>ソース ファイル\Slime</Filter>
+    </ClCompile>
     <ClCompile Include="Source\Paint\StagePaint.cpp">
       <Filter>ソース ファイル\Stage</Filter>
     </ClCompile>
@@ -331,6 +334,9 @@
     </ClInclude>
     <ClInclude Include="Source\Debugger\Debugger.h">
       <Filter>ヘッダー ファイル\Debug</Filter>
+    </ClInclude>
+    <ClInclude Include="Source\Paint\SlimePaintShot.h">
+      <Filter>ヘッダー ファイル\Slime</Filter>
     </ClInclude>
     <ClInclude Include="Source\Paint\StagePaint.h">
       <Filter>ヘッダー ファイル\Stage</Filter>

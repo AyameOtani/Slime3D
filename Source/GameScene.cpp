@@ -201,31 +201,29 @@ void GameScene::Initialize()
     boxes = m_Stage.GetBoxes();
    
 
-    SlimeDef::SlimeSpawnParams spawn;
-    spawn.position = VGet(0.0f, 10.0f, 0.0f);
-    spawn.type = SlimeDef::SLIME_TYPE::NORMAL;
-    spawn.splitPhase = SlimeDef::SLIME_SPLIT_PHASE::PHASE_0;
-    spawn.color = 0;
-
-    // 大スライム
-    Master::mpGameManager->GetSlimeManager()->SpawnSlime(spawn);
-    Master::mpGameManager->GetSlimeManager()->SpawnSlime(spawn);
-    Master::mpGameManager->GetSlimeManager()->SpawnSlime(spawn);
-    Master::mpGameManager->GetSlimeManager()->SpawnSlime(spawn);
-    Master::mpGameManager->GetSlimeManager()->SpawnSlime(spawn);
-    Master::mpGameManager->GetSlimeManager()->SpawnSlime(spawn);
-    Master::mpGameManager->GetSlimeManager()->SpawnSlime(spawn);
-    Master::mpGameManager->GetSlimeManager()->SpawnSlime(spawn);
-
-    const int SpawnNum =10;
-    for (int i = 0; i < SpawnNum; i++)
+    // 大・小それぞれにジャンプ型とシューター型を1体ずつ混ぜる。
+    const auto spawnGroup = [&](SlimeDef::SLIME_SPLIT_PHASE phase, int count)
     {
-        spawn.splitPhase = SlimeDef::SLIME_SPLIT_PHASE::PHASE_3;
-        spawn.color = 0; // 最小スライムは生成時に単色を抽選する。
-
-        // 小スライム
-        Master::mpGameManager->GetSlimeManager()->SpawnSlime(spawn);
-    }
+        SlimeDef::SlimeSpawnParams spawn;
+        spawn.position = VGet(0.0f, 10.0f, 0.0f);
+        spawn.splitPhase = phase;
+        spawn.color = 0;
+        for (int i = 0; i < count; ++i)
+        {
+            spawn.type = SlimeDef::SLIME_TYPE::NORMAL;
+            if (i == 0)
+            {
+                spawn.type = SlimeDef::SLIME_TYPE::JUMP;
+            }
+            else if (i == 1)
+            {
+                spawn.type = SlimeDef::SLIME_TYPE::SHOOTING;
+            }
+            Master::mpGameManager->GetSlimeManager()->SpawnSlime(spawn);
+        }
+    };
+    spawnGroup(SlimeDef::SLIME_SPLIT_PHASE::PHASE_0, 15);
+    spawnGroup(SlimeDef::SLIME_SPLIT_PHASE::PHASE_3, 10);
 }
 
 
@@ -247,6 +245,16 @@ void GameScene::Update()
     // ステージの箱の一覧を渡して、スライムの状態を更新する
     // 移動や衝突などの具体的な処理はSlimeModel::Update側にある
     //slime.Update(boxes);
+    auto coverage = m_Stage.GetPaintCoverage();
+    double dirtyArea = coverage.dirtyArea;
+    double paintableArea = coverage.paintableArea;
+
+
+    Master::mpDebugger->BeginDebugWindow(u8"ペイント", 0);
+    Master::mpDebugger->DG_BulletTextValue(u8"塗ることが可能な範囲：", paintableArea);
+    Master::mpDebugger->DG_BulletTextValue(u8"塗った範囲：", dirtyArea);
+    Master::mpDebugger->EndDebugWindow();
+
     
     // --------------------------------------------
     // ステージを更新する  山本
@@ -269,10 +277,13 @@ void GameScene::Update()
     // 全個体が同じ入力で更新されるよう、先にツールの状態を渡す。
     // --------------------------------------------
     const auto suction = m_pPlayer->GetVacuumTool().Update(m_pPlayer->GetPosition(), cameraForward);
-    Master::mpGameManager->GetSlimeManager()->SetSuction(suction);
+    auto* slimes = Master::mpGameManager->GetSlimeManager();
+    slimes->SetSuction(suction);
+    slimes->SetShooterTarget(m_pPlayer->GetPaintAimPoint());
 
 	// 基底クラスの更新処理を呼びだす
 	Scene::Update();
+    slimes->UpdatePaintShots(m_Stage, *m_pPlayer, deltaTime);
 
     // カメラの位置を新しいプレイヤーの座標で設定しなおす
     m_Camera.RefreshFollowPosition(m_pPlayer->GetPosition());
@@ -328,6 +339,7 @@ void GameScene::Draw()
     // シャドウマップのバインド解除
     // --------------------------------------------
     m_ShadowMap.ShadowMapUnbind();
+    Master::mpGameManager->GetSlimeManager()->DrawPaintShots();
     VacuumTool::DrawLaunchGuide(*Master::mpGameManager->GetSlimeManager());
     
     

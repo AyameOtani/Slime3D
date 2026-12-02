@@ -13,10 +13,16 @@ namespace
 {
 	constexpr float GROUNDED_FRICTION_COEFFICIENT = 0.86f;	// 接地時の摩擦係数
 	constexpr float AIRBORNE_FRICTION_COEFFICIENT = 0.985;	// 空中時の摩擦係数
+	constexpr Game::PAINT_COLOR SLIME_PAINT_COLORS[] = {
+		Game::PAINT_COLOR::RAINBOW, Game::PAINT_COLOR::RED, Game::PAINT_COLOR::BLUE, Game::PAINT_COLOR::GREEN
+	};
 	constexpr float SPLIT_LANDING_STUN_TIME = 0.45f;
+	constexpr float MIN_WANDER_TURN_INTERVAL = 1.5f;
+	constexpr float MAX_WANDER_TURN_INTERVAL = 3.0f;
 	constexpr float GRAVITY = 30.0f;
 	constexpr float MAX_FALL_SPEED = 10.0f;
-	constexpr float JUMP_POWER = 10.0f;
+	constexpr float JUMP_POWER = 20.0f;
+	constexpr float JUMP_PAINT_RADIUS_SCALE = 1.41421356f; // √2倍の半径で、着地跡の面積を2倍にする
 }
 
 
@@ -71,6 +77,7 @@ void SlimeObject::Init(const SlimeSizeDefinition* definition, const SLIME_SPLIT_
 {
 	m_pSizeDefinition = definition;
 	m_Runtime.type = type;
+	ResetShooting();
 	m_Runtime.splitPhase = splitPhase;
 	m_Runtime.radius = m_pSizeDefinition->radius;
 	constexpr int firstChildColor = 1; // 赤
@@ -89,6 +96,279 @@ void SlimeObject::Init(const SlimeSizeDefinition* definition, const SLIME_SPLIT_
 	m_Visual.Setup();
 	m_Visual.Reset();
 
+}
+
+//*---------------------------------------------------------------------------------------
+//*【?】連射を終了し、シューター型の次の射撃までの待ち時間を抽選する
+//*
+//* [引数] なし
+//* [返値] なし
+//*----------------------------------------------------------------------------------------
+void SlimeObject::ResetShooting()
+{
+	m_ShotsRemaining = 0;
+	m_ShotTimer = m_Runtime.type == SLIME_TYPE::SHOOTING
+		? Math::RandRange(Shooter::MIN_COOLDOWN, Shooter::MAX_COOLDOWN) : 0.0f;
+}
+
+//*---------------------------------------------------------------------------------------
+//*【?】射程内のプレイヤーに向けて立ち止まり、一定間隔でバースト射撃する
+//*
+//* [引数] manager : 狙い位置と弾の管理先、dt : ゲーム時間（秒）
+//* [返値] true : 射撃中のため足を止める、false : 通常の移動を続ける
+//*----------------------------------------------------------------------------------------
+bool SlimeObject::UpdateShooting(SlimeManager& manager, float dt)
+{
+	m_ShotTimer -= dt;
+	if (!m_Runtime.isGrounded || (m_ShotsRemaining == 0 && m_ShotTimer > 0.0f))
+	{
+		return false;
+	}
+
+	const auto& target = manager.GetShooterTarget();
+	if (!target || VSquareSize(VSub(*target, GetPosition())) > Shooter::RANGE * Shooter::RANGE)
+	{
+		if (m_ShotsRemaining > 0)
+		{
+			ResetShooting();
+		}
+		else
+		{
+			m_ShotTimer = 0.0f; // 射程に入ったら撃てる状態で待つ。
+		}
+		return false;
+	}
+
+	VECTOR facing = VSub(*target, GetPosition());
+	facing.y = 0.0f;
+	if (VSquareSize(facing) > 0.000001f)
+	{
+		mTransform.direction = VNorm(facing);
+	}
+	m_Runtime.velocity = VEC_AllZero();
+	if (m_ShotTimer > 0.0f)
+	{
+		return true;
+	}
+	if (m_ShotsRemaining == 0)
+	{
+		m_ShotsRemaining = Shooter::BURST_COUNT;
+		m_ShotTimer = 0.0f;
+	}
+	manager.FirePaintShot(GetPosition(), *target, m_Runtime.radius, SLIME_PAINT_COLORS[m_Runtime.color]);
+	if (--m_ShotsRemaining == 0)
+	{
+		ResetShooting();
+	}
+	else
+	{
+		m_ShotTimer += Shooter::SHOT_INTERVAL;
+	}
+	return true;
+}
+
+//*---------------------------------------------------------------------------------------
+//*【?】自由行動中の歩く向きと、次に向きを選ぶまでの時間を個体ごとに決める
+//*
+//* [引数]
+//* dt : 前フレームからの経過時間（秒）
+//*
+//* [返値]
+//* なし
+//*----------------------------------------------------------------------------------------
+void SlimeObject::UpdateWanderDirection(float dt)
+{
+	m_Runtime.wanderTurnRemaining -= dt;
+	if (m_Runtime.wanderTurnRemaining > 0.0f)
+	{
+		return;
+	}
+
+	const float angle = Math::RandRange(0.0f, 2.0f * DX_PI_F);
+	mTransform.direction = VGet(std::cos(angle), 0.0f, std::sin(angle));
+	m_Runtime.wanderTurnRemaining = Math::RandRange(MIN_WANDER_TURN_INTERVAL, MAX_WANDER_TURN_INTERVAL);
+}
+
+//*---------------------------------------------------------------------------------------
+//*【?】移動先を中心とした5点に足場があるか調べる
+//*
+//* [引数]
+//* stage : 判定するステージ
+//* center : 移動先の水平座標と、移動前の中心の高さ
+//* radius : 個体の半径
+//*
+//* [返値]
+//* true : 5点すべてに足場がある
+//* false : いずれかに足場がない
+//*----------------------------------------------------------------------------------------
+static bool HasFloorAt(const Stage& stage, const VECTOR& center, float radius)
+{
+	const float checkRadius = radius * SlimeRaySettings::CheckRadiusRate;
+	const float minY = center.y - radius * SlimeRaySettings::FloorCheckBelow;
+	const float maxY = center.y + radius * SlimeRaySettings::FloorCheckAbove;
+	constexpr float offsets[][2] = {
+		{ 0.0f, 0.0f }, { 0.0f, 1.0f }, { 0.0f, -1.0f },
+		{-1.0f, 0.0f }, { 1.0f, 0.0f }
+	};
+	for (const auto& offset : offsets)
+	{
+		float floorY = 0.0f;
+		if (!stage.FindFloor(center.x + offset[0] * checkRadius, center.z + offset[1] * checkRadius, minY, maxY, floorY))
+		{
+			return false;
+		}
+	}
+	return true;
+}
+
+//*---------------------------------------------------------------------------------------
+//*【?】種類に応じて歩行・踏み切り・空中移動の速度を決める
+//*
+//* [引数]
+//* stage : 足場を調べるステージ
+//* dt : このフレームのゲーム時間（秒）
+//* velocity : 移動に使用する速度の出力先
+//*
+//* [返値]
+//* true : 速度を決定し、このフレームの地形判定を行う
+//* false : ジャンプ型が地上で次の踏み切りを待っている
+//*----------------------------------------------------------------------------------------
+bool SlimeObject::PrepareFreeMovement(const Stage& stage, float dt, VECTOR& velocity)
+{
+	const bool jumpType = m_Runtime.type == SLIME_TYPE::JUMP;
+	if (jumpType && !m_Runtime.isGrounded)
+	{
+		velocity = m_Runtime.velocity; // 空中では踏み切ったときの水平速度を保つ。
+		return true;
+	}
+
+	UpdateWanderDirection(dt);
+	const float speed = m_pSizeDefinition->moveSpeed;
+	float lookAheadTime = dt;
+	float verticalSpeed = m_Runtime.velocity.y;
+	if (jumpType)
+	{
+		m_Runtime.actionElapsed += dt;
+		if (m_Runtime.actionElapsed < m_pSizeDefinition->jumpInterval)
+		{
+			return false;
+		}
+		m_Runtime.actionElapsed = 0.0f;
+		m_Runtime.isGrounded = false;
+		verticalSpeed = JUMP_POWER;
+		// 着地先の予測にも実際の落下速度上限を使う。上限に達した後は等速で降りる。
+		constexpr float riseTime = JUMP_POWER / GRAVITY;
+		constexpr float peakHeight = 0.5f * JUMP_POWER * riseTime;
+		constexpr float acceleratingFallTime = (std::min)(JUMP_POWER, MAX_FALL_SPEED) / GRAVITY;
+		constexpr float remainingHeight = peakHeight - 0.5f * GRAVITY * acceleratingFallTime * acceleratingFallTime;
+		lookAheadTime = riseTime + acceleratingFallTime + remainingHeight / MAX_FALL_SPEED;
+	}
+
+	VECTOR direction = VGet(mTransform.direction.x, 0.0f, mTransform.direction.z);
+	if (VSquareSize(direction) > 0.000001f)
+	{
+		direction = VNorm(direction);
+	}
+	velocity = VScale(direction, speed);
+	const VECTOR travel = VScale(velocity, lookAheadTime);
+	if (!HasFloorAt(stage, VAdd(GetPosition(), travel), m_Runtime.radius))
+	{
+		mTransform.direction = VScale(direction, -1.0f);
+		velocity = VEC_AllZero();
+		// 着地先が端なら逆向きに跳び、両方向とも足場がなければその場で跳ぶ。
+		if (jumpType && HasFloorAt(stage, VSub(GetPosition(), travel), m_Runtime.radius))
+		{
+			velocity = VScale(mTransform.direction, speed);
+		}
+	}
+	velocity.y = verticalSpeed;
+	return true;
+}
+
+//*---------------------------------------------------------------------------------------
+//*【?】通常型の移動跡、またはジャンプ型の着地跡を接地面に塗る
+//*
+//* [引数]
+//* stage : 塗装するステージ
+//* hit : スライムが触れた床の情報
+//* landed : この移動で空中から着地したか
+//*
+//* [返値]
+//* true : この接地点に落書きをした
+//* false : 塗装できる面がない、または新しい跡が不要
+//*----------------------------------------------------------------------------------------
+bool SlimeObject::TryPaintGround(Stage& stage, const Game::SurfaceHit& hit, bool landed)
+{
+	if (m_Runtime.type == SLIME_TYPE::SHOOTING)
+	{
+		return false; // シューター型は弾の着弾地点だけを塗る。
+	}
+	if (hit.triangleId < 0)
+	{
+		m_HasPaintPoint = false;
+		return false;
+	}
+	if (m_Runtime.color < 0 || m_Runtime.color >= static_cast<int>(std::size(SLIME_PAINT_COLORS)))
+	{
+		return false;
+	}
+
+	float brushRadius = m_Runtime.radius;
+	if (m_Runtime.type == SLIME_TYPE::JUMP)
+	{
+		if (!landed)
+		{
+			return false;
+		}
+		brushRadius *= JUMP_PAINT_RADIUS_SCALE;
+	}
+	else
+	{
+		const float spacing = brushRadius * 0.5f;
+		if (m_HasPaintPoint && VSquareSize(VSub(hit.point, m_LastPaintPoint)) < spacing * spacing)
+		{
+			return false;
+		}
+	}
+	stage.ApplyPaint(hit, brushRadius, SLIME_PAINT_COLORS[m_Runtime.color]);
+	m_LastPaintPoint = hit.point;
+	m_HasPaintPoint = true;
+	return true;
+}
+
+//*---------------------------------------------------------------------------------------
+//*【?】塗装した個体の大きさと色に合わせて泡を再生する
+//*
+//* [引数]
+//* position : 泡を出すワールド座標
+//*
+//* [返値]
+//* なし
+//*----------------------------------------------------------------------------------------
+void SlimeObject::PlayPaintEffect(const VECTOR& position)
+{
+	int handle = Master::mpEffectManager->PlayEffect3D("Bubble");
+	Master::mpEffectManager->SetPosEffect3D(handle, position);
+	Master::mpEffectManager->SetScaleEffect3D(handle, VEC_GetScalar(m_Runtime.radius * 2.5f));
+	float r = 0, g = 0, b = 0;
+	if (m_Runtime.color == 0)
+	{
+		r = 255;
+	}
+	else if (m_Runtime.color == 1)
+	{
+		r = 255;
+	}
+	else if (m_Runtime.color == 2)
+	{
+		b = 255;
+	}
+	else if (m_Runtime.color == 3)
+	{
+		g = 255;
+	}
+	Master::mpEffectManager->SetColorEffect3D(handle, r, g, b, 255);
+	m_PaintCooldown = 0.1f;
 }
 
 //*---------------------------------------------------------------------------------------
@@ -124,42 +404,24 @@ void SlimeObject::Update()
 	// 
 	//**********************************************************************
 
-	bool wasGrounded = m_Runtime.isGrounded;
-	const float radius = m_Runtime.radius;
-
-	// 移動方向の決定
-	if (!m_Runtime.isMoveDir)
-	{
-		m_Runtime.isMoveDir = true;
-
-		mTransform.direction = VGet(
-			Math::RandRange(-1.0f, 1.0f),
-			0.0f,
-			Math::RandRange(-1.0f, 1.0f)
-		);
-	}
-	
-	VECTOR moveDir = mTransform.direction;
-	const float moveSpeed = m_pSizeDefinition->moveSpeed;
-	moveDir.y = 0.0f;	// 水平成分の移動にする
-	if (VSquareSize(moveDir) > 0.000001f)
-	{
-		moveDir = VNorm(moveDir);
-	}
-
-	VECTOR velocity = VEC_AllZero();
-	velocity.x = moveDir.x * moveSpeed;
-	velocity.z = moveDir.z * moveSpeed;
-	velocity.y = m_Runtime.velocity.y;
-
-	// 有効チェック
 	Stage* stage = Stage::Active();
 	if (stage == nullptr || deltaTime <= 0.0f)
 	{
 		return;
 	}
 
-	m_Runtime.isGrounded = false;
+	m_PaintCooldown -= deltaTime;
+	VECTOR velocity{};
+	const bool shooting = m_Runtime.type == SLIME_TYPE::SHOOTING && UpdateShooting(*slimes, deltaTime);
+	if (shooting || !PrepareFreeMovement(*stage, deltaTime, velocity))
+	{
+		m_Visual.Update(*this, deltaTime);
+		return;
+	}
+	const bool jumpType = m_Runtime.type == SLIME_TYPE::JUMP;
+	const VECTOR horizontalVelocity = VGet(velocity.x, 0.0f, velocity.z);
+	bool wasGrounded = m_Runtime.isGrounded;
+	const float radius = m_Runtime.radius;
 
 	// 接地中も重力をかけ、床との接触を調べ続ける
 	velocity.y = (std::max)(
@@ -169,67 +431,6 @@ void SlimeObject::Update()
 	VECTOR position = mTransform.position;
 
 
-	// ★★★ 5本のRay判定を追加しました。　大谷 ★★
-	if (Stage* stage = Stage::Active())
-	{
-		const float nextX = position.x + velocity.x * deltaTime;
-		const float nextZ = position.z + velocity.z * deltaTime;
-		const float checkRadius = radius * SlimeRaySettings::CheckRadiusRate;
-		const float minY = position.y - radius * SlimeRaySettings::FloorCheckBelow;
-		const float maxY = position.y + radius * SlimeRaySettings::FloorCheckAbove;
-
-		// 中央、前後、左右
-		const float offsets[5][2] =
-		{
-			{ 0.0f,  0.0f },
-			{ 0.0f,  1.0f },
-			{ 0.0f, -1.0f },
-			{-1.0f,  0.0f },
-			{ 1.0f,  0.0f }
-		};
-		bool canMove = true;
-
-		for (int i = 0; i < 5; ++i)
-		{
-			float rayX = nextX + offsets[i][0] * checkRadius;
-			float rayZ = nextZ + offsets[i][1] * checkRadius;
-			float floorY = 0.0f;
-
-			//DrawLine3D(position, VGet(rayX, 0.0f, rayZ), GetColor(255, 0, 0));
-
-			if (!stage->FindFloor(rayX, rayZ, minY, maxY, floorY))
-			{
-				// 端まで来たら反転
-				mTransform.direction = VScale(moveDir, -1.0f);
-				velocity.x = 0.0f;
-				velocity.z = 0.0f;
-				break;
-			}
-		}
-
-		// 5本のうち1本でも床がなければ水平移動を止める
-		if (!canMove)
-		{
-			VECTOR inVec = VGet(moveDir.x, 0.0f, moveDir.z);
-			VECTOR normVec = VScale(inVec, -1.0f);
-			moveDir = VEC_Reflect(inVec, normVec);
-
-			velocity.x = 0.0f;
-			velocity.z = 0.0f;
-		}
-	}
-	// ★★★ ここまで追加しました　大谷 ★★★
-	
-	constexpr Game::PAINT_COLOR paintColors[] = {
-	Game::PAINT_COLOR::RAINBOW,
-	Game::PAINT_COLOR::RED,
-	Game::PAINT_COLOR::BLUE,
-	Game::PAINT_COLOR::GREEN
-	};
-
-	const bool hasPaintColor = m_Runtime.color >= 0 && m_Runtime.color < 4;
-	const float brushRadius = radius;				// ブラシサイズ
-	const float stampSpacing = brushRadius * 0.5f;	// 塗る感覚
 	bool paintedThisFrame = false;	// 色を塗ったか
 
 	// 一度の移動距離が大きい場合は、小分けにして衝突を調べる
@@ -255,6 +456,7 @@ void SlimeObject::Update()
 			VScale(velocity, stepTime)
 		);
 
+		const float incomingY = velocity.y;
 		// 今回の位置で接地しているか、改めて調べる
 		m_Runtime.isGrounded = false;
 
@@ -276,33 +478,33 @@ void SlimeObject::Update()
 			&groundHit
 		);
 
-		if (!wasGrounded && m_Runtime.isGrounded)
+		// 壁へ進んだときだけ反転する。ジャンプ型は壁際に降りて次の跳躍で離れる。
+		if (wallDepth > 0.0f && VDot(horizontalVelocity, wall) > 0.0f)
+		{
+			mTransform.direction = VScale(VNorm(horizontalVelocity), -1.0f);
+			velocity.x = 0.0f;
+			velocity.z = 0.0f;
+		}
+		if (jumpType)
+		{
+			// 踏み切り直後の微小な床接触や壁の縁を着地として扱わない。
+			m_Runtime.isGrounded = groundHit.triangleId >= 0 && (incomingY <= 0.0f || impact > 0.0f);
+		}
+
+		const bool landed = !wasGrounded && m_Runtime.isGrounded;
+		if (landed)
 		{
 			landingImpact = (std::max)(landingImpact, impact);
 		}
 		wasGrounded = m_Runtime.isGrounded;
-
-		if (groundHit.triangleId < 0)
+		if (TryPaintGround(*stage, groundHit, landed))
 		{
-			// 空中に出た。次に着地した場所では最初の一跡を付ける
-			m_HasPaintPoint = false;
+			paintedThisFrame = true;
 		}
-		else if (hasPaintColor)
+		if (jumpType && m_Runtime.isGrounded)
 		{
-			// 塗るかどうか
-			const bool shouldStamp =
-				!m_HasPaintPoint ||
-				VSquareSize(VSub(groundHit.point, m_LastPaintPoint)) >= stampSpacing * stampSpacing;
-
-			if (shouldStamp)
-			{
-				stage->ApplyPaint(groundHit, brushRadius, paintColors[m_Runtime.color]);
-
-				// 塗った位置を記録
-				m_LastPaintPoint = groundHit.point;
-				m_HasPaintPoint = true;
-				paintedThisFrame = true;
-			}
+			velocity = VEC_AllZero();
+			break;
 		}
 	}
 
@@ -318,6 +520,10 @@ void SlimeObject::Update()
 	{
 		m_HasPaintPoint = false;
 		position = VGet(0.0f, 30.0f, 0.0f);
+		if (jumpType)
+		{
+			ResumeWalking(); // 場外へ飛んだ速度を消し、復帰地点の真下に着地する。
+		}
 	}
 
 	// 押し戻し後の座標を、本体へ反映する
@@ -346,37 +552,9 @@ void SlimeObject::Update()
 		}
 	}
 
-	//
-	// 一定時間ごとに色を塗る
-	//
-	m_PaintCooldown -= deltaTime;
 	if (paintedThisFrame && m_PaintCooldown <= 0.0f)
 	{
-		// 
-		// 色塗りエフェクト
-		//
-		int handle = Master::mpEffectManager->PlayEffect3D("Bubble");
-		Master::mpEffectManager->SetPosEffect3D(handle, position);
-		Master::mpEffectManager->SetScaleEffect3D(handle, VEC_GetScalar(m_Runtime.radius * 2.5f));
-		float r = 0, g = 0, b = 0;
-		if (m_Runtime.color == 0)
-		{
-			r = 255;
-		}
-		else if (m_Runtime.color == 1)
-		{
-			r = 255;
-		}
-		else if (m_Runtime.color == 2)
-		{
-			b = 255;
-		}
-		else if (m_Runtime.color == 3)
-		{
-			g = 255;
-		}
-		Master::mpEffectManager->SetColorEffect3D(handle, r, g, b, 255);
-		m_PaintCooldown = 0.1f;
+		PlayPaintEffect(position);
 	}
 
 	// 見た目更新
@@ -470,7 +648,7 @@ void SlimeObject::ResetForReuse()
 	m_Runtime.isGrounded = false;
 	m_Runtime.type = SLIME_TYPE::NORMAL;
 	m_Runtime.splitPhase = SLIME_SPLIT_PHASE::PHASE_0;
-	m_Runtime.isMoveDir = false;
+	m_Runtime.wanderTurnRemaining = 0.0f;
 	m_Runtime.state = SlimeDef::SlimeState::Free;
 	m_Runtime.groundNormal = VGet(0, 1, 0);
 	m_Runtime.actionElapsed = 0.0f;
@@ -557,8 +735,10 @@ bool SlimeObject::CanPull(const Game::SuctionInput& suction) const
 void SlimeObject::ResumeWalking()
 {
 	m_Runtime.state = SlimeState::Free;
+	ResetShooting();
 	m_Runtime.velocity = VGet(0, 0, 0);
-	m_Runtime.isMoveDir = false;
+	m_Runtime.wanderTurnRemaining = 0.0f;
+	m_Runtime.actionElapsed = 0.0f;
 	m_Runtime.isGrounded = false;
 	m_HasPaintPoint = false;
 	m_StunTime = 0.0f;
@@ -706,6 +886,7 @@ bool SlimeObject::UpdateVacuum(const Game::SuctionInput& suction, float dt)
 		if (m_StunTime <= 0.0f)
 		{
 			ResumeWalking();
+			m_Runtime.isGrounded = true; // 飛散後は着地済みの位置で硬直していた。
 		}
 		m_Visual.Update(*this, dt);
 		return true;
@@ -777,7 +958,9 @@ void SlimeObject::UpdateFlight(float dt)
 		bool grounded = false;
 		float impact = 0.0f, depth = 0.0f;
 		VECTOR wall{};
-		stage->ResolveSphere(pos, velocity, radius, grounded, impact, wall, depth);
+		Game::SurfaceHit groundHit{};
+		const bool paintOnLanding = !launched && m_Runtime.type == SLIME_TYPE::JUMP;
+		stage->ResolveSphere(pos, velocity, radius, grounded, impact, wall, depth, paintOnLanding ? &groundHit : nullptr);
 		SetPosition(pos);
 		const float wallSpeed = VDot(incoming, wall);
 		const bool hitWall = depth > 0.0f && wallSpeed > 0.0f;
@@ -807,8 +990,12 @@ void SlimeObject::UpdateFlight(float dt)
 			// 飛び散った子は壁に沿って滑る。
 			velocity = VSub(velocity, VScale(wall, VDot(velocity, wall)));
 		}
-		if (!launched && grounded && incoming.y <= 0.0f)
+		if (!launched && grounded && incoming.y <= 0.0f && (!paintOnLanding || groundHit.triangleId >= 0))
 		{
+			if (paintOnLanding && TryPaintGround(*stage, groundHit, true))
+			{
+				PlayPaintEffect(pos);
+			}
 			ResumeWalking();
 			m_Runtime.isGrounded = true;
 			m_Runtime.state = SlimeState::Stunned;

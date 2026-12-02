@@ -37,6 +37,7 @@ private:
     bool m_IsRainbow = true;
     bool m_MeshReady = false;
     int m_BuiltColor = 1;
+    Game::Slime::SLIME_TYPE m_BuiltType = Game::Slime::SLIME_TYPE::NORMAL;
 
     int m_VisualAge = 0;
     float m_FlightTrailCooldown = 0.0f;
@@ -90,7 +91,7 @@ public:
 private:
     void EnsureMesh(const SlimeObject& slime);
     void CreateRainbowMesh();
-    void CreateChildMesh(int color);
+    void CreateChildMesh(int color, Game::Slime::SLIME_TYPE type);
 
     void UpdateVacuumPresentation(const SlimeObject& slime, float deltaTime);
     void UpdateDeformation(const SlimeObject& slime, float deltaTime);

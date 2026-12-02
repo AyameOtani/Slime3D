@@ -433,7 +433,10 @@ struct Stage::Impl
                 const Triangle& triangle = triangles[id];
 
                 // 初期版は FindFloor と同じ傾きの基準で床・斜面を選ぶ
-                if (std::fabs(triangle.normal.y) < 0.55f) return;
+                if (std::fabs(triangle.normal.y) < Stage::PAINTABLE_FLOOR_NORMAL_Y)
+                {
+                    return;
+                }
 
                 const VECTOR closest = Closest(center, triangle);
                 if (VSquareSize(VSub(center, closest)) <= radiusSq)
@@ -636,7 +639,10 @@ bool Stage::Initialize(const char* path,float scale,VECTOR position)
         const Triangle& t = impl->triangles[id];
 
         // ForEachBrushTriangle() と同じ床・斜面の条件
-        if (std::fabs(t.normal.y) < 0.55f) continue;
+        if (std::fabs(t.normal.y) < PAINTABLE_FLOOR_NORMAL_Y)
+        {
+            continue;
+        }
 
         impl->paint.RegisterTriangle(id, t.p[0], t.p[1], t.p[2]);
     }
@@ -682,6 +688,66 @@ bool Stage::OverlapsHorizontalBounds(const VECTOR& position, float radius) const
     const Node& bounds = impl->nodes.front();
     return position.x + radius >= bounds.lo.x && position.x - radius <= bounds.hi.x
         && position.z + radius >= bounds.lo.z && position.z - radius <= bounds.hi.z;
+}
+
+//*---------------------------------------------------------------------------------------
+//*【?】移動する球が最初に触れる地形の面と接触位置を求める
+//*
+//* [引数] from, to : 球の中心の始点と終点、radius : 半径
+//* hit : 面と接触点、fraction : 始点を0、終点を1とする接触時刻
+//* [返値] true : 地形に接触した、false : 接触しなかった
+//*----------------------------------------------------------------------------------------
+bool Stage::SweepSphere(VECTOR from, VECTOR to, float radius, Game::SurfaceHit& hit, float& fraction) const
+{
+    hit.triangleId = -1;
+    fraction = 1.0f;
+    VECTOR lo = from, hi = from;
+    Expand(lo, hi, to);
+    const VECTOR extent = VGet(radius, radius, radius);
+    const VECTOR travel = VSub(to, from);
+    const float radiusSq = radius * radius;
+    impl->Query(0, VSub(lo, extent), VAdd(hi, extent), [&](int id)
+    {
+        const Triangle& triangle = impl->triangles[id];
+        float contactTime = 0.0f;
+        if (VSquareSize(VSub(from, Closest(from, triangle))) > radiusSq)
+        {
+            SEGMENT_TRIANGLE_RESULT nearest{};
+            Segment_Triangle_Analyse(&from, &to, &triangle.p[0], &triangle.p[1], &triangle.p[2], &nearest);
+            if (nearest.Seg_Tri_MinDist_Square > radiusSq)
+            {
+                return;
+            }
+            // 最接近点までの距離は単調に縮む。その区間だけを二分して最初の接触を求める。
+            float outside = 0.0f;
+            contactTime = nearest.Seg_MinDist_Pos1_Pos2_t;
+            constexpr int iterations = 12;
+            for (int i = 0; i < iterations; ++i)
+            {
+                const float mid = (outside + contactTime) * 0.5f;
+                const VECTOR center = VAdd(from, VScale(travel, mid));
+                if (VSquareSize(VSub(center, Closest(center, triangle))) <= radiusSq)
+                {
+                    contactTime = mid;
+                }
+                else
+                {
+                    outside = mid;
+                }
+            }
+        }
+        if (hit.triangleId >= 0 && contactTime >= fraction)
+        {
+            return;
+        }
+        fraction = contactTime;
+        const VECTOR center = VAdd(from, VScale(travel, contactTime));
+        hit.triangleId = id;
+        hit.point = Closest(center, triangle);
+        hit.normal = VDot(VSub(center, hit.point), triangle.normal) >= 0.0f
+            ? triangle.normal : VScale(triangle.normal, -1.0f);
+    });
+    return hit.triangleId >= 0;
 }
 
 //*---------------------------------------------------------------------------------------
