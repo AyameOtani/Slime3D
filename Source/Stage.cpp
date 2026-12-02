@@ -193,6 +193,7 @@ struct Stage::Impl
     float gameTime=0.0f;
 
     StagePaint paint;   // 追加 山本
+    std::vector<int> paintSuctionTriangles;
 
     bool InitTexture(int index,const char* modelPath)
     {
@@ -563,7 +564,10 @@ Stage* Stage::Active(){return activeStage;}
 //*----------------------------------------------------------------------------------------
 void Stage::Finalize()
 {
-    if(activeStage==this)activeStage=nullptr;
+    if (activeStage == this)
+    {
+        activeStage = nullptr;
+    }
     if(impl->model>=0)
     {
         for(size_t i=0;i<impl->textures.size();++i)
@@ -576,11 +580,15 @@ void Stage::Finalize()
     }
     for(RestoreTexture& t:impl->textures)ReleaseTexture(t);
     impl->textures.clear();impl->materials.clear();impl->gameTime=0.0f;
-    if(impl->model>=0)MV1DeleteModel(impl->model);
+    if (impl->model >= 0)
+    {
+        MV1DeleteModel(impl->model);
+    }
     impl->model=-1;impl->triangles.clear();impl->nodes.clear();impl->order.clear();
     impl->marks.clear();impl->markOrder.clear();impl->batches.clear();
     impl->neighbors.clear();    // 追加 山本
     impl->paint.Clear();        // 追加 山本
+    impl->paintSuctionTriangles.clear();
 }
 
 //*---------------------------------------------------------------------------------------
@@ -1080,6 +1088,43 @@ double Stage::CleanPaint(const SurfaceHit& hit, float radius)
         });
 
     return cleanedArea;
+}
+
+//*---------------------------------------------------------------------------------------
+//*【?】ノズル付近の床・斜面を絞り込み、落書きの吸引を更新する
+//*
+//* [引数]
+//* suction : ノズルの姿勢と吸引性能
+//* deltaTime : 前フレームからの経過時間（秒）
+//*
+//* [返値]
+//* なし
+//*----------------------------------------------------------------------------------------
+void Stage::UpdatePaintSuction(const Game::SuctionInput& suction, float deltaTime)
+{
+    if (!std::isfinite(deltaTime) || deltaTime <= 0.0f)
+    {
+        return;
+    }
+
+    auto& triangleIds = impl->paintSuctionTriangles;
+    triangleIds.clear();
+    if (suction.active && impl->paint.GetPaintCoverage().dirtyArea > 0.0)
+    {
+        const auto& settings = suction.settings;
+        const VECTOR lo = VSub(suction.nozzle,
+            VGet(settings.range, settings.halfHeight + settings.paintExtraDepth, settings.range));
+        const VECTOR hi = VAdd(suction.nozzle, VGet(settings.range, settings.halfHeight, settings.range));
+        impl->Query(0, lo, hi, [&](int id)
+        {
+            if (std::fabs(impl->triangles[id].normal.y) >= PAINTABLE_FLOOR_NORMAL_Y)
+            {
+                triangleIds.push_back(id);
+            }
+        });
+    }
+
+    impl->paint.UpdateSuction(*this, suction, deltaTime, triangleIds);
 }
 
 //*---------------------------------------------------------------------------------------

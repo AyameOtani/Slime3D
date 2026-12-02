@@ -7,20 +7,23 @@ class SlimeManager;
 class VacuumTool
 {
 public:
-	static constexpr float PULL_SPEED = 14.0f;
 	static constexpr float CAPTURE_RADIUS = 0.55f;
 	static constexpr float LAUNCH_SPEED = 36.0f;
 
 	Game::SuctionInput Update(const VECTOR& playerPosition, const VECTOR& aimDirection);
 	void Stop();
+	const Game::SuctionSettings& GetSuctionSettings() const { return m_SuctionSettings; }
+	bool SetSuctionSettings(const Game::SuctionSettings& settings);
 	static void DrawLaunchGuide(const SlimeManager& slimes);
 
-	static bool IsInRange(const Game::SuctionInput& input, const VECTOR& position, float targetRadius = 0.0f);
+	static bool IsInRange(const Game::SuctionInput& input, const VECTOR& position,
+		float targetRadius = 0.0f, float extraDepth = 0.0f);
 	static void PlayCaptureEffect(const VECTOR& nozzle, float radius);
 
 private:
 	void UpdateEffect(const Game::SuctionInput& input);
 
+	Game::SuctionSettings m_SuctionSettings{};
 	VECTOR m_HorizontalForward = VGet(0, 0, 1);
 	int m_EffectHandle = -1;
 	bool m_WasSucking = false;

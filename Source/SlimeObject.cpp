@@ -898,7 +898,7 @@ bool SlimeObject::UpdateVacuum(const Game::SuctionInput& suction, float dt)
 	VECTOR toNozzle = VSub(suction.nozzle, GetPosition());
 	toNozzle.y = 0.0f;
 	const float distance = VSize(toNozzle);
-	const float speed = VacuumTool::PULL_SPEED;
+	const float speed = suction.settings.pullSpeed;
 	const float arrival = isFinalPhase ? VacuumTool::CAPTURE_RADIUS : m_Runtime.radius;
 	if (distance <= arrival + speed * dt)
 	{

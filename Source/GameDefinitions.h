@@ -38,11 +38,24 @@ namespace Game
 	};
 
 
+	/// @brief 吸引ツールの性能
+	struct SuctionSettings
+	{
+		static constexpr float DEFAULT_PULL_SPEED = 14.0f;
+
+		float range = 8.0f;			// ノズルから前方への距離
+		float halfHeight = 0.5f;	// ノズルを中心とした上下の幅
+		float paintExtraDepth = 0.85f;	// 床・斜面の落書きにだけ追加する下方向の幅
+		float pullSpeed = DEFAULT_PULL_SPEED;
+		float paintAreaPerSecond = 70.0f;	// 1秒間に吸い取る落書きの面積（ワールド座標の単位）
+	};
+
 	/// @brief 吸い込み口用
 	struct SuctionInput
 	{
 		bool active = false;
 		bool firePressed = false;
+		SuctionSettings settings{};
 		VECTOR launchVelocity{};		// 射出ボタンを押した瞬間の水平速度
 
 		VECTOR nozzle					// ノズル先端のワールド座標

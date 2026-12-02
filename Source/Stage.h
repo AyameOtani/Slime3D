@@ -38,6 +38,7 @@ public:
 
     // 掃除
     double CleanPaint(const Game::SurfaceHit& hit, float radius);
+    void UpdatePaintSuction(const Game::SuctionInput& suction, float deltaTime);
 
     // 塗った範囲情報の取得
     Game::PaintCoverage GetPaintCoverage() const;

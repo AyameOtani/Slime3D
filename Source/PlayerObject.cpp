@@ -76,10 +76,22 @@ void PlayerObject::Update()
 
 	// 移動入力
 	VECTOR input = VGet(0.0f, 0.0f, 0.0f);
-	if (CheckHitKey(KEY_INPUT_W)) input.z += 1.0f;
-	if (CheckHitKey(KEY_INPUT_S)) input.z -= 1.0f;
-	if (CheckHitKey(KEY_INPUT_A)) input.x -= 1.0f;
-	if (CheckHitKey(KEY_INPUT_D)) input.x += 1.0f;
+	if (CheckHitKey(KEY_INPUT_W))
+	{
+		input.z += 1.0f;
+	}
+	if (CheckHitKey(KEY_INPUT_S))
+	{
+		input.z -= 1.0f;
+	}
+	if (CheckHitKey(KEY_INPUT_A))
+	{
+		input.x -= 1.0f;
+	}
+	if (CheckHitKey(KEY_INPUT_D))
+	{
+		input.x += 1.0f;
+	}
 
 	// 移動入力がない
 	if (VSize(input) > 0.001f)
@@ -210,8 +222,6 @@ void PlayerObject::Update()
 		float wallDepth = 0.0f;
 		VECTOR wall = VGet(0.0f, 0.0f, 0.0f);
 
-		// 格納先
-		Game::SurfaceHit groundHit{};
 		stage->ResolveSphere(
 			position,
 			m_Velocity,
@@ -219,20 +229,8 @@ void PlayerObject::Update()
 			m_IsGrounded,
 			impact,
 			wall,
-			wallDepth,
-			&groundHit
+			wallDepth
 		);
-
-
-		// PlayerObject.cpp の定数
-		constexpr float CLEAN_RADIUS = 2.0f;
-
-		// 現在の CleanPaint() 呼び出し
-		if (groundHit.triangleId >= 0)
-		{
-			stage->CleanPaint(groundHit, CLEAN_RADIUS);
-		}
-
 
 		// 
 		// 着地エフェクト

@@ -4,6 +4,8 @@
 #include <cstdint>
 #include "../GameDefinitions.h"
 
+class Stage;
+
 // ***************************************************************************************
 // ---------------------------------------------------------------------------------------
 /* --- @:StagePaint Class --- */
@@ -29,7 +31,30 @@ private:
         std::vector<VERTEX3D> vertices;   // 着色セル1個につき連続する3頂点
     };
 
+    struct SuctionCandidate
+    {
+        Face* face;
+        int cellIndex;
+        float distanceSq;
+    };
+
+    struct PaintFragment
+    {
+        VERTEX3D vertices[3];
+        VECTOR origin;
+        VECTOR position;
+        VECTOR peelAxis;
+        float liftTime = 0.0f;
+        float pullStartDistance = 0.0f;
+        float scale = 1.0f;
+    };
+
     std::unordered_map<int, Face> m_Faces;
+    std::vector<SuctionCandidate> m_SuctionCandidates;
+    std::vector<PaintFragment> m_Fragments;
+    std::vector<VERTEX3D> m_FragmentVertices;
+    double m_PaintAreaOverrun = 0.0;           // セル単位で面積を超過した分を次のフレームから引く
+    double m_PaintAreaUntilNextFragment = 0.0; // 次の破片を描画するまでに吸う面積
     Game::PaintCoverage m_Coverage{};
     std::int64_t m_PaintedCellCount = 0;  // ステージ全体の着色セル数
 public:
@@ -38,9 +63,15 @@ public:
     void ApplyToTriangle(int triangleId, const VECTOR& center, float radius, Game::PAINT_COLOR color);
     double CleanTriangle(int triangleId, const VECTOR& center, float radius);
     Game::PaintCoverage GetPaintCoverage() const;
+    void UpdateSuction(const Stage& stage, const Game::SuctionInput& suction,
+        float deltaTime, const std::vector<int>& triangleIds);
     void Draw();
 
 private:
     double EditTriangle(int triangleId, const VECTOR& center, float radius, std::uint8_t ink);
+    static void RemoveCell(Face& face, int index);
+    double UpdateCoverage(const Face& face, int cellDelta);
+    void DrawFragments();
+    static bool AdvanceFragment(PaintFragment& fragment, const Game::SuctionInput& suction, float deltaTime);
 };
 

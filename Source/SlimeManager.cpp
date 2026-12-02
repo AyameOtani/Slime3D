@@ -62,16 +62,16 @@ bool SlimeManager::Setup()
             // 1.”¼Œa 2.ˆÚ“®‘¬“x 3.‡‘ÌŽžŠÔ
              
             // –¢•ª—ôó‘Ô
-            { 2.0f, 5.0f, 10.0f },
+            { 2.0f, 3.0f, 10.0f },
             
             // ‚P’iŠK–Ú
-            { 1.4f, 5.5f, 7.0f },
+            { 1.5f, 4.0f, 7.0f },
             
             // ‚Q’iŠK–Ú
-            { 1.0f, 7.5f, 7.0f },
+            { 1.0f, 5.0f, 7.0f },
             
             // ‚R’iŠK–Ú
-            { 0.5f, 10.0f, 6.0f },
+            { 0.5f, 8.0f, 6.0f },
         },
     };
 
@@ -275,7 +275,7 @@ void SlimeManager::InitializeSpawn(SlimeObject* obj, const SlimeSpawnParams& spa
 //*y?zƒtƒŒ[ƒ€‚Ì‹zˆøî•ñ‚ðXV‚µAƒmƒYƒ‹‚Å•ÛŽ‚·‚éŒó•â‚ð1‘Ì‘I‚Ô
 //*
 //* [ˆø”]
-//* suction : ƒc[ƒ‹‚©‚çŽó‚¯Žæ‚Á‚½‹zˆøEŽËo“ü—Í‚ÆƒmƒYƒ‹‚ÌŽp¨
+//* suction : ƒmƒYƒ‹‚ÌŽÕ•Á‚ð”»’èÏ‚Ý‚Ì‹zˆøEŽËo“ü—Í‚ÆƒmƒYƒ‹‚ÌŽp¨
 //*
 //* [•Ô’l]
 //* ‚È‚µ
@@ -283,12 +283,6 @@ void SlimeManager::InitializeSpawn(SlimeObject* obj, const SlimeSpawnParams& spa
 void SlimeManager::SetSuction(const Game::SuctionInput& suction)
 {
     m_Suction = suction;
-    // •t‚¯ª‚©‚çæ’[‚Ü‚Å‚ÌŽÕ•Á‚Í‘SŒÂ‘Ì‚É‹¤’Ê‚È‚Ì‚ÅA1‰ñ‚¾‚¯’²‚×‚éB
-    if (m_Suction.active)
-    {
-        const Stage* stage = Stage::Active();
-        m_Suction.active = stage && !stage->BlocksSegment(suction.grip, suction.nozzle);
-    }
     if (m_NozzleSlime && m_NozzleSlime->IsActive())
     {
         if (m_NozzleSlime->GetRuntime().state == SlimeState::Held ||

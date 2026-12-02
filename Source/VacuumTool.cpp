@@ -8,9 +8,7 @@ namespace
 	constexpr float GRIP_HEIGHT = 0.5f;
 	constexpr float NOZZLE_LENGTH = 0.6f;
 	constexpr float LAUNCH_GUIDE_LENGTH = 12.0f; // ワールド座標での表示長
-	constexpr float SUCTION_RANGE = 8.0f;
-	constexpr float SUCTION_HALF_HEIGHT = 0.5f; // ノズル中心から上下に届く幅
-	constexpr float COS_HALF_ANGLE_SQ = 0.25f; // 半角60度
+	constexpr float COS_HALF_ANGLE_SQ = 0.25f;	// 半角60度
 	constexpr unsigned int END_SUCTION_TRIGGER = 0;
 }
 
@@ -27,6 +25,7 @@ namespace
 Game::SuctionInput VacuumTool::Update(const VECTOR& playerPosition, const VECTOR& aimDirection)
 {
 	Game::SuctionInput input{};
+	input.settings = m_SuctionSettings;
 	const VECTOR horizontalAim = VGet(aimDirection.x, 0.0f, aimDirection.z);
 	const bool validAim = VSquareSize(horizontalAim) > 0.000001f;
 	if (validAim)
@@ -50,6 +49,31 @@ Game::SuctionInput VacuumTool::Update(const VECTOR& playerPosition, const VECTOR
 
 	UpdateEffect(input);
 	return input;
+}
+
+//*---------------------------------------------------------------------------------------
+//*【?】指定された吸引範囲、引き寄せ速度、落書きの吸い取り量を設定する
+//*
+//* [引数]
+//* settings : 変更後の吸引性能
+//*
+//* [返値]
+//* true : 設定を反映した
+//* false : 無効な値があり、設定を変更できなかった
+//*----------------------------------------------------------------------------------------
+bool VacuumTool::SetSuctionSettings(const Game::SuctionSettings& settings)
+{
+	if (!std::isfinite(settings.range) || settings.range <= 0.0f ||
+		!std::isfinite(settings.halfHeight) || settings.halfHeight < 0.0f ||
+		!std::isfinite(settings.paintExtraDepth) || settings.paintExtraDepth < 0.0f ||
+		!std::isfinite(settings.pullSpeed) || settings.pullSpeed <= 0.0f ||
+		!std::isfinite(settings.paintAreaPerSecond) || settings.paintAreaPerSecond <= 0.0f)
+	{
+		return false;
+	}
+
+	m_SuctionSettings = settings;
+	return true;
 }
 
 //*---------------------------------------------------------------------------------------
@@ -89,22 +113,25 @@ void VacuumTool::DrawLaunchGuide(const SlimeManager& slimes)
 //* input : このフレームの吸引情報
 //* position : 対象の中心座標
 //* targetRadius : 対象の半径。点を判定するときは0
+//* extraDepth : 下方向だけに追加する範囲
 //*
 //* [返値]
 //* true : 吸引中で、指定位置が範囲内
 //* false : 吸引していないか、指定位置が範囲外
 //*----------------------------------------------------------------------------------------
-bool VacuumTool::IsInRange(const Game::SuctionInput& input, const VECTOR& position, float targetRadius)
+bool VacuumTool::IsInRange(const Game::SuctionInput& input, const VECTOR& position,
+	float targetRadius, float extraDepth)
 {
-	if (!input.active || std::fabs(position.y - input.nozzle.y) > SUCTION_HALF_HEIGHT + targetRadius)
+	VECTOR offset = VSub(position, input.nozzle);
+	const float halfHeight = input.settings.halfHeight + targetRadius;
+	if (!input.active || offset.y < -halfHeight - extraDepth || offset.y > halfHeight)
 	{
 		return false;
 	}
-	VECTOR offset = VSub(position, input.nozzle);
 	offset.y = 0.0f;
 	const float distanceSq = VSquareSize(offset);
 	const float front = VDot(offset, input.forward);
-	return distanceSq <= SUCTION_RANGE * SUCTION_RANGE && front >= 0.0f
+	return distanceSq <= input.settings.range * input.settings.range && front >= 0.0f
 		&& front * front >= distanceSq * COS_HALF_ANGLE_SQ;
 }
 

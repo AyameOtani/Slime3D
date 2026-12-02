@@ -222,13 +222,13 @@ void GameScene::Initialize()
             Master::mpGameManager->GetSlimeManager()->SpawnSlime(spawn);
         }
     };
-    spawnGroup(SlimeDef::SLIME_SPLIT_PHASE::PHASE_0, 15);
+    spawnGroup(SlimeDef::SLIME_SPLIT_PHASE::PHASE_0, 5);
     spawnGroup(SlimeDef::SLIME_SPLIT_PHASE::PHASE_3, 10);
 }
 
 
 //*---------------------------------------------------------------------------------------
-//*【?】カメラと吸引入力を更新してから、シーン内の個体を更新する
+//*【?】カメラと吸引入力、シーン内の個体、落書きの吸引を更新する
 //*
 //* [引数]
 //* なし
@@ -276,7 +276,12 @@ void GameScene::Update()
     // --------------------------------------------
     // 全個体が同じ入力で更新されるよう、先にツールの状態を渡す。
     // --------------------------------------------
-    const auto suction = m_pPlayer->GetVacuumTool().Update(m_pPlayer->GetPosition(), cameraForward);
+    auto suction = m_pPlayer->GetVacuumTool().Update(m_pPlayer->GetPosition(), cameraForward);
+    // 付け根から先端までの遮蔽はスライムと落書きに共通なので、1回だけ調べる。
+    if (suction.active)
+    {
+        suction.active = Stage::Active() == &m_Stage && !m_Stage.BlocksSegment(suction.grip, suction.nozzle);
+    }
     auto* slimes = Master::mpGameManager->GetSlimeManager();
     slimes->SetSuction(suction);
     slimes->SetShooterTarget(m_pPlayer->GetPaintAimPoint());
@@ -284,6 +289,7 @@ void GameScene::Update()
 	// 基底クラスの更新処理を呼びだす
 	Scene::Update();
     slimes->UpdatePaintShots(m_Stage, *m_pPlayer, deltaTime);
+    m_Stage.UpdatePaintSuction(suction, deltaTime);
 
     // カメラの位置を新しいプレイヤーの座標で設定しなおす
     m_Camera.RefreshFollowPosition(m_pPlayer->GetPosition());
