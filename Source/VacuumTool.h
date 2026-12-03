@@ -10,7 +10,8 @@ public:
 	static constexpr float CAPTURE_RADIUS = 0.55f;
 	static constexpr float LAUNCH_SPEED = 36.0f;
 
-	Game::SuctionInput Update(const VECTOR& playerPosition, const VECTOR& aimDirection);
+	Game::SuctionInput Update(const VECTOR& playerPosition, const VECTOR& aimDirection,
+		bool omnidirectional = false, float effectScale = 1.0f);
 	void Stop();
 	const Game::SuctionSettings& GetSuctionSettings() const { return m_SuctionSettings; }
 	bool SetSuctionSettings(const Game::SuctionSettings& settings);
@@ -21,7 +22,7 @@ public:
 	static void PlayCaptureEffect(const VECTOR& nozzle, float radius);
 
 private:
-	void UpdateEffect(const Game::SuctionInput& input);
+	void UpdateEffect(const Game::SuctionInput& input, float effectScale);
 
 	Game::SuctionSettings m_SuctionSettings{};
 	VECTOR m_HorizontalForward = VGet(0, 0, 1);

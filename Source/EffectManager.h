@@ -36,6 +36,7 @@ public:
     //          エフェクトのロードや、位置の変更などはここの関数を使用してください。
     //*****************************************************************************************
     int LoadEffect(const std::string& filePath, const std::string& key, float magnification = 1.0f);                // エフェクトのロード
+    int TryPlayEffect3D(const std::string& key); // 任意の演出用。未登録または再生失敗なら -1
     int PlayEffect3D(const std::string& key);                                                     // エフェクトの再生
     bool SetPosEffect3D(int playingEffectHandle, float x, float y, float z);                // 再生中の3D表示のエフェクトの位置を設定
     bool SetPosEffect3D(int playingEffectHandle, const VECTOR& pos);                        // 再生中の3D表示のエフェクトの位置を設定

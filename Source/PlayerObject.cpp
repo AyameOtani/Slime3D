@@ -129,12 +129,14 @@ void PlayerObject::Update()
 		VScale(right, input.x)
 	);
 
+	const float moveScale = m_IsGrounded ? m_GroundMoveScale : 1.0f;
 	if (VSquareSize(moveDirection) > 0.000001f)
 	{
 		moveDirection = VNorm(moveDirection);
 
-		m_Velocity.x += moveDirection.x * m_Acceleration * m_DeltaTime;
-		m_Velocity.z += moveDirection.z * m_Acceleration * m_DeltaTime;
+		const float acceleration = m_Acceleration * moveScale;
+		m_Velocity.x += moveDirection.x * acceleration * m_DeltaTime;
+		m_Velocity.z += moveDirection.z * acceleration * m_DeltaTime;
 	}
 
 	// 摩擦力
@@ -152,10 +154,11 @@ void PlayerObject::Update()
 		m_Velocity.x * m_Velocity.x +
 		m_Velocity.z * m_Velocity.z);
 
-	if (horizontalSpeed > m_MoveMaxSpeed)
+	const float maxSpeed = m_MoveMaxSpeed * moveScale;
+	if (horizontalSpeed > maxSpeed)
 	{
 		// 速度の方向を保ち、長さだけを上限にそろえるための倍率。
-		float rate = m_MoveMaxSpeed / horizontalSpeed;
+		float rate = maxSpeed / horizontalSpeed;
 
 		m_Velocity.x *= rate;
 		m_Velocity.z *= rate;
@@ -269,7 +272,7 @@ void PlayerObject::Draw()
 	pos2.y += BODY_HEIGHT;	// 高さ
 	
 	// プレイヤーを仮でカプセルで描画
-	DrawCapsule3D(pos1, pos2, BODY_RADIUS, 32, GetColor(255, 64, 64), GetColor(255, 255, 255), true);
+	//DrawCapsule3D(pos1, pos2, BODY_RADIUS, 32, GetColor(255, 64, 64), GetColor(255, 255, 255), true);
 }
 
 
@@ -298,11 +301,13 @@ void PlayerObject::DrawShadow()
 //* [引数]
 //* camerafoward : カメラの向き
 //* dt           : デルタタイム
+//* groundMoveScale : 地上での加速・水平速度上限の倍率
 //* 
 //* [返値]なし
 //*----------------------------------------------------------------------------------------
-void PlayerObject::SetMoveParameters(const VECTOR& camerafoward, float dt)
+void PlayerObject::SetMoveParameters(const VECTOR& camerafoward, float dt, float groundMoveScale)
 {
+	m_GroundMoveScale = groundMoveScale;
 	m_CameraForward = camerafoward;
 	m_DeltaTime = dt;
 }

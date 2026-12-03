@@ -55,6 +55,8 @@ namespace Game
 	{
 		bool active = false;
 		bool firePressed = false;
+		bool omnidirectional = false;
+		float cosHalfAngleSq = 0.25f;	// 通常の水平半角60度の余弦の二乗
 		SuctionSettings settings{};
 		VECTOR launchVelocity{};		// 射出ボタンを押した瞬間の水平速度
 

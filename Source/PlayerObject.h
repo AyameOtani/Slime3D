@@ -18,6 +18,7 @@ private:
 	bool m_IsCameraRelativeMove;	// カメラの向きに合わせて、移動方向を変えるかどうかのフラグ
 	bool m_IsGrounded;				// 接地状態か
 	float m_MoveMaxSpeed;			// 最大速度
+	float m_GroundMoveScale = 1.0f;
 	float m_DeltaTime;				// 前回の更新から経過した秒数
 	float m_Acceleration;			// 加速度
 	VECTOR m_Velocity;				// 移動速度
@@ -28,6 +29,7 @@ public:
 	static constexpr float BODY_RADIUS = 0.5f;
 	static constexpr float BODY_HEIGHT = 1.0f;
 
+	VECTOR GetFootPosition() const { return VAdd(GetPosition(), VGet(0, -BODY_RADIUS, 0)); }
 	VECTOR GetPaintAimPoint() const { return VAdd(GetPosition(), VGet(0, BODY_HEIGHT * 0.5f, 0)); }
 	void OnPaintShotHit(Game::PAINT_COLOR color);
 
@@ -44,7 +46,7 @@ public:
 	void SetIsCameraRelativeMove(bool flag) { m_IsCameraRelativeMove = flag; }	// カメラの向きに合わせて移動方向を変えるかのフラグ設定
 
 	// 移動に必要なパラメータの設定
-	void SetMoveParameters(const VECTOR& camerafoward, float dt);
+	void SetMoveParameters(const VECTOR& camerafoward, float dt, float groundMoveScale = 1.0f);
 
 private:
 	void ResolveCollision(const Game::BoxCollider& box);

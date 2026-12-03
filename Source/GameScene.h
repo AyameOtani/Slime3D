@@ -6,6 +6,8 @@
 #include "PlayerObject.h"
 #include "GameDefinitions.h"
 #include "Rendering/ShadowMap.h"
+#include "ItemSettings.h"
+#include <optional>
 
 class GameScene : public Scene
 {
@@ -27,6 +29,27 @@ public:
 	virtual void Finalize() override;
 
 private:
+	void InitializeItems(const char* modelPath);
+	void ClearItems();
+	void SetActiveItem(std::optional<Game::Item::Type> type);
+	void UpdatePlayerItemEffect();
+	void AdvanceItemTimer(float deltaTime);
+	void UpdateWorldItems(float deltaTime);
+	void DrawItems() const;
+
+	struct WorldItem
+	{
+		Game::Item::Placement placement;
+		int effectHandle = -1;
+		int graphHandle = -1; // ResourceManager が所有する画像
+		std::optional<double> respawnTimeLeft; // 取得後の待ち時間（秒）。値がなければ配置中
+	};
+
+	std::vector<WorldItem> m_Items;
+	int m_PlayerItemEffectHandle = -1;
+	std::optional<Game::Item::Type> m_ActiveItem;
+	double m_ItemTimeLeft = 0.0;
+
 	// スライムを管理するオブジェクトを作る
 	//SlimeModel slime;
 

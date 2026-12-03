@@ -8,7 +8,6 @@ namespace
 	constexpr float GRIP_HEIGHT = 0.5f;
 	constexpr float NOZZLE_LENGTH = 0.6f;
 	constexpr float LAUNCH_GUIDE_LENGTH = 12.0f; // ワールド座標での表示長
-	constexpr float COS_HALF_ANGLE_SQ = 0.25f;	// 半角60度
 	constexpr unsigned int END_SUCTION_TRIGGER = 0;
 }
 
@@ -18,11 +17,14 @@ namespace
 //* [引数]
 //* playerPosition : プレイヤーのワールド座標
 //* aimDirection : 照準の方向
+//* omnidirectional : アイテムによる自動の全周吸引を行うか
+//* effectScale : 前方吸引エフェクトの表示倍率（通常は1）
 //*
 //* [返値]
 //* このフレームの吸引・射出入力とノズルの姿勢
 //*----------------------------------------------------------------------------------------
-Game::SuctionInput VacuumTool::Update(const VECTOR& playerPosition, const VECTOR& aimDirection)
+Game::SuctionInput VacuumTool::Update(const VECTOR& playerPosition, const VECTOR& aimDirection,
+	bool omnidirectional, float effectScale)
 {
 	Game::SuctionInput input{};
 	input.settings = m_SuctionSettings;
@@ -39,7 +41,8 @@ Game::SuctionInput VacuumTool::Update(const VECTOR& playerPosition, const VECTOR
 	const int buttons = GetMouseInput();
 	const bool rightDown = (buttons & MOUSE_INPUT_RIGHT) != 0;
 	const bool canOperate = validAim && GetWindowActiveFlag() != FALSE;
-	input.active = canOperate && (buttons & MOUSE_INPUT_LEFT) != 0;
+	input.omnidirectional = omnidirectional;
+	input.active = omnidirectional || (canOperate && (buttons & MOUSE_INPUT_LEFT) != 0);
 	input.firePressed = canOperate && rightDown && !m_RightWasDown;
 	if (input.firePressed)
 	{
@@ -47,7 +50,7 @@ Game::SuctionInput VacuumTool::Update(const VECTOR& playerPosition, const VECTOR
 	}
 	m_RightWasDown = rightDown;
 
-	UpdateEffect(input);
+	UpdateEffect(input, effectScale);
 	return input;
 }
 
@@ -107,7 +110,7 @@ void VacuumTool::DrawLaunchGuide(const SlimeManager& slimes)
 }
 
 //*---------------------------------------------------------------------------------------
-//*【?】対象がノズルの高さに届き、前方の水平な扇形に入るかを判定する
+//*【?】対象がノズルの高さに届き、指定の扇形または全周の範囲に入るかを判定する
 //*
 //* [引数]
 //* input : このフレームの吸引情報
@@ -130,24 +133,33 @@ bool VacuumTool::IsInRange(const Game::SuctionInput& input, const VECTOR& positi
 	}
 	offset.y = 0.0f;
 	const float distanceSq = VSquareSize(offset);
+	if (distanceSq > input.settings.range * input.settings.range)
+	{
+		return false;
+	}
+	if (input.omnidirectional)
+	{
+		return true;
+	}
 	const float front = VDot(offset, input.forward);
-	return distanceSq <= input.settings.range * input.settings.range && front >= 0.0f
-		&& front * front >= distanceSq * COS_HALF_ANGLE_SQ;
+	return front >= 0.0f && front * front >= distanceSq * input.cosHalfAngleSq;
 }
 
 //*---------------------------------------------------------------------------------------
-//*【?】吸引入力に合わせてエフェクトを再生・終了し、再生位置と向きを更新する
+//*【?】吸引入力に合わせてエフェクトを再生・終了し、位置・向き・大きさを更新する
 //*
 //* [引数]
 //* input : 吸引の状態とノズルの姿勢
+//* effectScale : 再生中の前方吸引エフェクトに適用する表示倍率
 //*
 //* [返値]
 //* なし
 //*----------------------------------------------------------------------------------------
-void VacuumTool::UpdateEffect(const Game::SuctionInput& input)
+void VacuumTool::UpdateEffect(const Game::SuctionInput& input, float effectScale)
 {
 	auto* effects = Master::mpEffectManager;
-	if (input.active)
+	const bool forwardSuction = input.active && !input.omnidirectional;
+	if (forwardSuction)
 	{
 		// ボタンを押し直した場合は、終了演出中のインスタンスを片付ける。
 		if (!m_WasSucking)
@@ -165,13 +177,14 @@ void VacuumTool::UpdateEffect(const Game::SuctionInput& input)
 			const float yaw = std::atan2(dir.x, dir.z);
 			effects->SetPosEffect3D(m_EffectHandle, input.nozzle);
 			effects->SetRotationEffect3D(m_EffectHandle, VGet(0.0f, yaw, 0.0f));
+			effects->SetScaleEffect3D(m_EffectHandle, VGet(effectScale, effectScale, effectScale));
 		}
 	}
 	else if (m_WasSucking && m_EffectHandle >= 0 && effects->IsPlayingEffect3D(m_EffectHandle))
 	{
 		effects->SendTrigger(m_EffectHandle, END_SUCTION_TRIGGER);
 	}
-	m_WasSucking = input.active;
+	m_WasSucking = forwardSuction;
 }
 
 //*---------------------------------------------------------------------------------------

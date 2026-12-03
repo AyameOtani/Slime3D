@@ -198,19 +198,35 @@ int EffectManager::LoadEffect(const std::string& filePath, const std::string& ke
 }
 
 //*---------------------------------------------------------------------------------------
+//*【?】登録済みの3Dエフェクトの再生を試みる
+//*
+//* [引数] key : LoadEffect で登録した名前
+//* [返値] 再生ハンドル。未登録、読み込み失敗、または再生できない場合は -1
+//*----------------------------------------------------------------------------------------
+int EffectManager::TryPlayEffect3D(const std::string& key)
+{
+	const auto it = m_EffectHandleMap.find(key);
+	if (it == m_EffectHandleMap.end() || it->second < 0)
+	{
+		return -1;
+	}
+	return PlayEffekseer3DEffect(it->second);
+}
+
+//*---------------------------------------------------------------------------------------
 //*【?】3Dエフェクトの再生
 //*		読み込み時に設定したキー文字列からエフェクトリソースのハンドルを探し再生させる 
 //*		返値 のエフェクトインスタンスハンドルを使用して、位置やスケールなどの設定関数にアクセスする
 //*
 //* [引数] 
-//* effectHandle      : エフェクトハンドル
+//* key : LoadEffect で登録した名前
 //* 
 //* [返値] 
 //* エフェクトのハンドル : -1 失敗
 //*----------------------------------------------------------------------------------------
 int EffectManager::PlayEffect3D(const std::string& key)
 {
-	int handle = PlayEffekseer3DEffect(m_EffectHandleMap[key]);
+	int handle = TryPlayEffect3D(key);
 	if (handle == -1)
 	{
 		MessageBox(NULL, "エフェクトの再生ができませんでした", "EffectManager", MB_OK);

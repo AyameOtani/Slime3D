@@ -147,6 +147,9 @@
     <ClCompile Include="Source\GameDefinitions.cpp">
       <Filter>ソース ファイル\Definitions</Filter>
     </ClCompile>
+    <ClCompile Include="Source\GameSceneItems.cpp">
+      <Filter>ソース ファイル\Scene</Filter>
+    </ClCompile>
     <ClCompile Include="Source\GameScene.cpp">
       <Filter>ソース ファイル\Scene</Filter>
     </ClCompile>
@@ -309,6 +312,9 @@
       <Filter>ヘッダー ファイル\Scene</Filter>
     </ClInclude>
     <ClInclude Include="Source\SceneManager.h">
+      <Filter>ヘッダー ファイル\Scene</Filter>
+    </ClInclude>
+    <ClInclude Include="Source\ItemSettings.h">
       <Filter>ヘッダー ファイル\Scene</Filter>
     </ClInclude>
     <ClInclude Include="Source\GameScene.h">

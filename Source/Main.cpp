@@ -74,6 +74,12 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance,
 	Master::mpEffectManager->LoadEffect("Resource/Effect/Bubble.efkefc", "Bubble");
 	Master::mpEffectManager->LoadEffect("Resource/Effect/Vacuum.efkefc", "Vacuum");
 	Master::mpEffectManager->LoadEffect("Resource/Effect/Capture.efkefc", "Capture");
+	Master::mpEffectManager->LoadEffect("Resource/Effect/Item_C.efkefc", "Item_C");
+	Master::mpEffectManager->LoadEffect("Resource/Effect/Item_R.efkefc", "Item_R");
+	Master::mpEffectManager->LoadEffect("Resource/Effect/Item_SR.efkefc", "Item_SR");
+	Master::mpEffectManager->LoadEffect("Resource/Effect/PlayerBuffAura_C.efkefc", "PlayerBuffAura_C");
+	Master::mpEffectManager->LoadEffect("Resource/Effect/PlayerBuffAura_R.efkefc", "PlayerBuffAura_R");
+	Master::mpEffectManager->LoadEffect("Resource/Effect/PlayerBuffAura_SR.efkefc", "PlayerBuffAura_SR");
 
 
 

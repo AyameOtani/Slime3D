@@ -13,8 +13,13 @@ ObjectManager::~ObjectManager()
 	mObjectList.clear();
 }
 
-// 更新
-void ObjectManager::Update()
+//*---------------------------------------------------------------------------------------
+//*【?】先行更新した個体を除き、アクティブなオブジェクトを更新する
+//*
+//* [引数] alreadyUpdated : 今フレームの更新が済んだ個体（なければ nullptr）
+//* [返値] なし
+//*----------------------------------------------------------------------------------------
+void ObjectManager::Update(const Object* alreadyUpdated)
 {
 	// 2Dオブジェクトの更新
 	// リストで繰り返しでつかわれる
@@ -28,7 +33,7 @@ void ObjectManager::Update()
 	for (std::list<Object*>::iterator itr = mObjectList.begin(); itr != mObjectList.end(); itr++)
 	{
 		// アクティブ状態かを確かめる
-		if (!(*itr)->IsActive())
+		if (*itr == alreadyUpdated || !(*itr)->IsActive())
 		{
 			continue;
 		}

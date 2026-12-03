@@ -29,7 +29,7 @@ public:
 
 
 	// XV
-	void Update();
+	void Update(const Object* alreadyUpdated = nullptr);
 
 	// •`‰æ
 	void Draw();

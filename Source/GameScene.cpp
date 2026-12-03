@@ -184,7 +184,8 @@ void GameScene::Initialize()
     // ステージの読み込み。見た目・当たり判定・塗装をStageで管理する。
     //
     const float STAGE_SCALE = 1.0f;
-    if (!m_Stage.Initialize("Resource\\Stage\\stage2men.mqo", STAGE_SCALE))
+    const char* stagePath = "Resource\\Stage\\stage2men.mqo";
+    if (!m_Stage.Initialize(stagePath, STAGE_SCALE))
     {
         // 真っ黒な画面で終了しないよう、読み込み失敗の理由を表示する。
         while (ProcessMessage() == 0 && !CheckHitKey(KEY_INPUT_ESCAPE))
@@ -198,6 +199,7 @@ void GameScene::Initialize()
         assert(false);
         return ;
     }
+    InitializeItems(stagePath);
     boxes = m_Stage.GetBoxes();
    
 
@@ -222,8 +224,8 @@ void GameScene::Initialize()
             Master::mpGameManager->GetSlimeManager()->SpawnSlime(spawn);
         }
     };
-    spawnGroup(SlimeDef::SLIME_SPLIT_PHASE::PHASE_0, 5);
-    spawnGroup(SlimeDef::SLIME_SPLIT_PHASE::PHASE_3, 10);
+    spawnGroup(SlimeDef::SLIME_SPLIT_PHASE::PHASE_0, 10);
+    spawnGroup(SlimeDef::SLIME_SPLIT_PHASE::PHASE_3, 105);
 }
 
 
@@ -255,6 +257,11 @@ void GameScene::Update()
     Master::mpDebugger->DG_BulletTextValue(u8"塗った範囲：", dirtyArea);
     Master::mpDebugger->EndDebugWindow();
 
+
+    Master::mpDebugger->BeginDebugWindow(u8"プレイヤー", 0);
+    Master::mpDebugger->DG_BulletTextValue(u8"位置：", m_pPlayer->GetPosition());
+    Master::mpDebugger->EndDebugWindow();
+
     
     // --------------------------------------------
     // ステージを更新する  山本
@@ -269,26 +276,48 @@ void GameScene::Update()
     float deltaTime = Master::mpGameManager->GetTimeManager()->get_DeltaTime();
     VECTOR cameraForward = m_Camera.GetLookForward();   // カメラの向き
 
-    // プレイヤーの移動パラメータ設定
-    m_pPlayer->SetMoveParameters(cameraForward, deltaTime);
+    auto* slimes = Master::mpGameManager->GetSlimeManager();
+    slimes->SetShooterTarget(m_pPlayer->GetPaintAimPoint()); // ペイント弾の判定に使う移動前の位置
+    AdvanceItemTimer(deltaTime);
+    const float moveScale = m_ActiveItem == Item::Type::SpeedBoots ? Item::GROUND_SPEED_SCALE : 1.0f;
+    m_pPlayer->SetMoveParameters(cameraForward, deltaTime, moveScale);
+    if (m_pPlayer->IsActive())
+    {
+        m_pPlayer->Update();
+    }
+    UpdateWorldItems(deltaTime);
+    UpdatePlayerItemEffect();
 
 
     // --------------------------------------------
     // 全個体が同じ入力で更新されるよう、先にツールの状態を渡す。
     // --------------------------------------------
-    auto suction = m_pPlayer->GetVacuumTool().Update(m_pPlayer->GetPosition(), cameraForward);
+    const bool omni = m_ActiveItem == Item::Type::OmniVacuum;
+    const bool wide = m_ActiveItem == Item::Type::WideNozzle;
+    const float effectScale = wide ? Item::WIDE_EFFECT_SCALE : 1.0f;
+    auto suction = m_pPlayer->GetVacuumTool().Update(m_pPlayer->GetPosition(), cameraForward, omni, effectScale);
+    if (wide)
+    {
+        suction.cosHalfAngleSq = Item::WIDE_HALF_ANGLE_COS * Item::WIDE_HALF_ANGLE_COS;
+        suction.settings.range *= Item::WIDE_RANGE_SCALE;
+        suction.settings.pullSpeed *= Item::WIDE_PULL_SCALE;
+        suction.settings.paintAreaPerSecond *= Item::WIDE_CLEAN_SCALE;
+    }
+    else if (omni)
+    {
+        suction.settings.pullSpeed *= Item::OMNI_PULL_SCALE;
+        suction.settings.paintAreaPerSecond *= Item::OMNI_CLEAN_SCALE;
+        suction.settings.range *= Item::OMNI_RANGE_SCALE; 
+    }
     // 付け根から先端までの遮蔽はスライムと落書きに共通なので、1回だけ調べる。
     if (suction.active)
     {
         suction.active = Stage::Active() == &m_Stage && !m_Stage.BlocksSegment(suction.grip, suction.nozzle);
     }
-    auto* slimes = Master::mpGameManager->GetSlimeManager();
     slimes->SetSuction(suction);
-    slimes->SetShooterTarget(m_pPlayer->GetPaintAimPoint());
-
-	// 基底クラスの更新処理を呼びだす
-	Scene::Update();
+    GetObjectManager()->Update(m_pPlayer);
     slimes->UpdatePaintShots(m_Stage, *m_pPlayer, deltaTime);
+
     m_Stage.UpdatePaintSuction(suction, deltaTime);
 
     // カメラの位置を新しいプレイヤーの座標で設定しなおす
@@ -347,6 +376,7 @@ void GameScene::Draw()
     m_ShadowMap.ShadowMapUnbind();
     Master::mpGameManager->GetSlimeManager()->DrawPaintShots();
     VacuumTool::DrawLaunchGuide(*Master::mpGameManager->GetSlimeManager());
+    DrawItems();
     
     
     // シャドウマップテスト描画
@@ -374,5 +404,6 @@ void GameScene::Finalize()
     {
         m_pPlayer->GetVacuumTool().Stop();
     }
+    ClearItems();
     m_ShadowMap.Finalize();
 }

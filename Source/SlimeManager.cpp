@@ -286,14 +286,14 @@ void SlimeManager::SetSuction(const Game::SuctionInput& suction)
     if (m_NozzleSlime && m_NozzleSlime->IsActive())
     {
         if (m_NozzleSlime->GetRuntime().state == SlimeState::Held ||
-            m_NozzleSlime->CanPull(m_Suction))
+            (!suction.omnidirectional && m_NozzleSlime->CanPull(m_Suction)))
         {
             return;
         }
     }
 
     m_NozzleSlime = nullptr;
-    if (!m_Suction.active)
+    if (!m_Suction.active || suction.omnidirectional)
     {
         return;
     }
