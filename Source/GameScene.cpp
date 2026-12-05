@@ -201,6 +201,9 @@ void GameScene::Initialize()
     }
     InitializeItems(stagePath);
     boxes = m_Stage.GetBoxes();
+
+
+    m_pMiniMap = new GameUI_MiniMap(m_MiniMapSlimePositions, m_MiniMapItemPositions);
    
 
     // 大・小それぞれにジャンプ型とシューター型を1体ずつ混ぜる。
@@ -377,7 +380,19 @@ void GameScene::Draw()
     Master::mpGameManager->GetSlimeManager()->DrawPaintShots();
     VacuumTool::DrawLaunchGuide(*Master::mpGameManager->GetSlimeManager());
     DrawItems();
-    
+
+    m_MiniMapItemPositions.clear();
+    for (const WorldItem& item : m_Items)
+    {
+        if (!item.respawnTimeLeft)
+        {
+            m_MiniMapItemPositions.push_back(item.placement.position);
+        }
+    }
+    const auto* slimes = Master::mpGameManager->GetSlimeManager();
+    slimes->CollectActivePositions(m_MiniMapSlimePositions);
+    m_pMiniMap->SetCenterPos(m_pPlayer->GetPosition());
+    m_pMiniMap->SetHorizontalAngle(m_Camera.GetYaw());
     
     // シャドウマップテスト描画
     //m_ShadowMap.TestDraw(1420.0, 780.0f, 1920.0f, 1080.0f);
@@ -404,6 +419,13 @@ void GameScene::Finalize()
     {
         m_pPlayer->GetVacuumTool().Stop();
     }
+    if (m_pMiniMap)
+    {
+        m_pMiniMap->SetDeleteFlag(true);
+        GetObjectManager()->DeleteAllIfNeeded();
+        m_pMiniMap = nullptr;
+    }
+
     ClearItems();
     m_ShadowMap.Finalize();
 }

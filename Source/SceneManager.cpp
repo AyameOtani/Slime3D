@@ -43,6 +43,7 @@ void SceneManager::Draw()
 
 void SceneManager::Finalize()
 {
+	mpCurrentScene->Finalize();
 
 }
 

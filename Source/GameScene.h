@@ -6,6 +6,7 @@
 #include "PlayerObject.h"
 #include "GameDefinitions.h"
 #include "Rendering/ShadowMap.h"
+#include "GameUI/GameUI_MiniMap.h"
 #include "ItemSettings.h"
 #include <optional>
 
@@ -41,7 +42,7 @@ private:
 	{
 		Game::Item::Placement placement;
 		int effectHandle = -1;
-		int graphHandle = -1; // ResourceManager が所有する画像
+		int graphHandle = -1; 
 		std::optional<double> respawnTimeLeft; // 取得後の待ち時間（秒）。値がなければ配置中
 	};
 
@@ -69,4 +70,9 @@ private:
    // 描画に加え、スライム側の処理にもこの一覧を渡す
 	std::vector<Game::BoxCollider> boxes;
 
+
+
+	GameUI_MiniMap* m_pMiniMap = nullptr;		// ミニマップUI
+	std::vector<VECTOR> m_MiniMapItemPositions;		// ミニマップに表示するためのアイテムの座標群
+	std::vector<VECTOR> m_MiniMapSlimePositions;	// ミニマップに表示するためのスライムの座標群
 };

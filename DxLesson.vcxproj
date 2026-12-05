@@ -20,6 +20,7 @@
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="Source\ExplainScene.cpp" />
+    <ClCompile Include="Source\GameUI\GameUI_MiniMap.cpp" />
     <ClCompile Include="Source\HoverImageButton.cpp" />
     <ClCompile Include="External\Imgui\backends\imgui_impl_dx11.cpp" />
     <ClCompile Include="External\Imgui\backends\imgui_impl_win32.cpp" />
@@ -73,6 +74,7 @@
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="Source\ExplainScene.h" />
+    <ClInclude Include="Source\GameUI\GameUI_MiniMap.h" />
     <ClInclude Include="Source\HoverImageButton.h" />
     <ClInclude Include="Source\Camera.h" />
     <ClInclude Include="Source\Collision.h" />

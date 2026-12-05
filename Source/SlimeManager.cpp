@@ -588,3 +588,16 @@ void SlimeManager::ResetCaptureStats()
     m_Suction = {};
     m_CapturedCount = 0;
 }
+
+void SlimeManager::CollectActivePositions(std::vector<VECTOR>& positions) const
+{
+    positions.clear();
+
+    for (const SlimeObject* slime : m_SpawnedSlimes)
+    {
+        if (slime->IsActive())
+        {
+            positions.push_back(slime->GetPosition());
+        }
+    }
+}

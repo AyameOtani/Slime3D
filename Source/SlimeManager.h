@@ -89,6 +89,6 @@ public:
     void ProcessSplits();
     const Game::SuctionInput& GetSuction() const { return m_Suction; }
     int GetCapturedCount() const { return m_CapturedCount; }
-
+    void CollectActivePositions(std::vector<VECTOR>& positions) const;
 };
 

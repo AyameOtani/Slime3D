@@ -63,6 +63,8 @@ public:
     float GetTPSDistance()const { return m_TpsDistance; }                                       // TPS操作時の対象からの距離取得
     void SetMouseSensitivity(float sensitivity) { m_MouseSensitivity = sensitivity; };          // マウス感度の設定
     float GetMouseSensitivity()const { return m_MouseSensitivity; }                             // マウス感度の取得
+	float GetPitch()const { return m_Pitch; }                                                           // TPS操作時の上下角度取得
+	float GetYaw()const { return m_Yaw; }                                                               // TPS操作時の左右角度取得
 
     // カメラの向きを取得する
     VECTOR GetLookForward()const {
