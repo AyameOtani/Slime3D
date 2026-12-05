@@ -272,7 +272,7 @@ void PlayerObject::Draw()
 	pos2.y += BODY_HEIGHT;	// 高さ
 	
 	// プレイヤーを仮でカプセルで描画
-	//DrawCapsule3D(pos1, pos2, BODY_RADIUS, 32, GetColor(255, 64, 64), GetColor(255, 255, 255), true);
+	DrawCapsule3D(pos1, pos2, BODY_RADIUS, 32, GetColor(255, 64, 64), GetColor(255, 255, 255), true);
 }
 
 
