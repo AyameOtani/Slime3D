@@ -3,6 +3,7 @@
 #include "../VacuumTool.h"
 #include <algorithm>
 #include <cmath>
+#include <limits>
 #include <utility>
 
 using namespace Game;
@@ -454,8 +455,61 @@ void StagePaint::Clear()
     m_PaintAreaOverrun = 0.0;
     m_PaintAreaUntilNextFragment = 0.0;
     m_Faces.clear();
+    m_PaintMapBlocks.clear();
+    m_PaintMapRuns.clear();
+    m_PaintMapRunsDirty = false;
     m_Coverage = {};
     m_PaintedCellCount = 0;
+}
+
+//*---------------------------------------------------------------------------------------
+//*【?】連続する塗装区画をまとめた描画用の行を返す
+//*
+//* [引数]
+//* なし
+//*
+//* [返値]
+//* Z、Xの順に並ぶ塗装区間の読み取り専用参照
+//*----------------------------------------------------------------------------------------
+const std::vector<Game::PaintMapRun>& StagePaint::GetPaintMapRuns() const
+{
+    if (!m_PaintMapRunsDirty)
+    {
+        return m_PaintMapRuns;
+    }
+
+    m_PaintMapRuns.clear();
+    const auto appendRun = [&](int z, int firstX, int lastX)
+    {
+        if (!m_PaintMapRuns.empty())
+        {
+            auto& previous = m_PaintMapRuns.back();
+            if (previous.z == z && previous.lastX + 1 == firstX)
+            {
+                previous.lastX = lastX;
+                return;
+            }
+        }
+        m_PaintMapRuns.push_back({ z, firstX, lastX });
+    };
+    for (const auto& [key, block] : m_PaintMapBlocks)
+    {
+        const auto [z, left] = key;
+        if (block.occupied == PAINT_BLOCK_WIDTH)
+        {
+            appendRun(z, left, left + PAINT_BLOCK_WIDTH - 1);
+            continue;
+        }
+        for (int i = 0; i < PAINT_BLOCK_WIDTH; ++i)
+        {
+            if (block.counts[i] > 0)
+            {
+                appendRun(z, left + i, left + i);
+            }
+        }
+    }
+    m_PaintMapRunsDirty = false;
+    return m_PaintMapRuns;
 }
 
 PaintCoverage StagePaint::
@@ -554,11 +608,117 @@ double StagePaint::EditTriangle(int triangleId, const VECTOR& center, float radi
                 vertex.spc = GetColorU8(140, 140, 140, 255);
             }
 
+            if (before == 0)
+            {
+                UpdatePaintMapTiles(face.vertices.data() + slot * 3, 1);
+            }
             face.cells[index] = after;
         });
 
     const int countAfter = static_cast<int>(face.cellForSlot.size());
     return UpdateCoverage(face, countAfter - countBefore);
+}
+
+//*---------------------------------------------------------------------------------------
+//*【?】同じ行の塗装セル数を更新し、表示範囲が変わったときだけ再集計を予約する
+//*
+//* [引数]
+//* z : 区画の行番号
+//* firstX, endX : 更新するX区間（endXは含まない）
+//* cellDelta : 塗装は1、掃除は-1
+//*
+//* [返値]
+//* なし
+//*----------------------------------------------------------------------------------------
+void StagePaint::UpdatePaintMapRow(int z, int firstX, int endX, int cellDelta)
+{
+    for (int x = firstX; x < endX;)
+    {
+        // 負の座標も含め、同じ32区画は1回の検索でまとめて更新する。
+        const int offset = (x % PAINT_BLOCK_WIDTH + PAINT_BLOCK_WIDTH) % PAINT_BLOCK_WIDTH;
+        const int length = (std::min)(endX - x, PAINT_BLOCK_WIDTH - offset);
+        auto it = m_PaintMapBlocks.try_emplace({ z, x - offset }).first;
+        auto& block = it->second;
+        for (int i = offset; i < offset + length; ++i)
+        {
+            int& count = block.counts[i];
+            const bool wasPainted = count > 0;
+            count += cellDelta;
+            if (wasPainted != (count > 0))
+            {
+                block.occupied += cellDelta;
+                m_PaintMapRunsDirty = true;
+            }
+        }
+        if (block.occupied == 0)
+        {
+            m_PaintMapBlocks.erase(it);
+        }
+        x += length;
+    }
+}
+
+//*---------------------------------------------------------------------------------------
+//*【?】塗装セルの三角形が面積を持って重なるXZ区画の個数を更新する
+//*
+//* [引数]
+//* vertices : 塗装セルの3頂点
+//* cellDelta : 新規塗装は1、掃除は-1
+//*
+//* [返値]
+//* なし
+//*----------------------------------------------------------------------------------------
+void StagePaint::UpdatePaintMapTiles(const VERTEX3D* vertices, int cellDelta)
+{
+    const VECTOR& a = vertices[0].pos;
+    const VECTOR& b = vertices[1].pos;
+    const VECTOR& c = vertices[2].pos;
+    const auto firstTile = [](float value) { return static_cast<int>(std::floor(value / PAINT_MAP_TILE_SIZE)); };
+    const auto pastLastTile = [](float value) { return static_cast<int>(std::ceil(value / PAINT_MAP_TILE_SIZE)); };
+    const int firstX = firstTile((std::min)({ a.x, b.x, c.x }));
+    const int endX = pastLastTile((std::max)({ a.x, b.x, c.x }));
+    const int firstZ = firstTile((std::min)({ a.z, b.z, c.z }));
+    const int endZ = pastLastTile((std::max)({ a.z, b.z, c.z }));
+
+    // 大半の小さなセルは1区画に収まる。
+    if (endX == firstX + 1 && endZ == firstZ + 1)
+    {
+        UpdatePaintMapRow(firstZ, firstX, endX, cellDelta);
+        return;
+    }
+
+    // Z方向に1行ずつ三角形を切り、その帯にかかるX区間を埋める。
+    for (int z = firstZ; z < endZ; ++z)
+    {
+        const float rowMin = z * PAINT_MAP_TILE_SIZE;
+        const float rowMax = (z + 1) * PAINT_MAP_TILE_SIZE;
+        float minX = (std::numeric_limits<float>::max)();
+        float maxX = (std::numeric_limits<float>::lowest)();
+        for (int edge = 0; edge < 3; ++edge)
+        {
+            const VECTOR* low = &vertices[edge].pos;
+            const VECTOR* high = &vertices[(edge + 1) % 3].pos;
+            if (low->z > high->z)
+            {
+                std::swap(low, high);
+            }
+            const float from = (std::max)(rowMin, low->z);
+            const float to = (std::min)(rowMax, high->z);
+            if (from >= to)
+            {
+                continue;
+            }
+            const float slope = (high->x - low->x) / (high->z - low->z);
+            const float x0 = from == low->z ? low->x : low->x + (from - low->z) * slope;
+            const float x1 = to == high->z ? high->x : low->x + (to - low->z) * slope;
+            minX = (std::min)({ minX, x0, x1 });
+            maxX = (std::max)({ maxX, x0, x1 });
+        }
+        if (minX < maxX)
+        {
+            UpdatePaintMapRow(z, firstTile(minX), pastLastTile(maxX), cellDelta);
+        }
+    }
 }
 
 //*---------------------------------------------------------------------------------------
@@ -574,6 +734,9 @@ double StagePaint::EditTriangle(int triangleId, const VECTOR& center, float radi
 void StagePaint::RemoveCell(Face& face, int index)
 {
     const int slot = face.slotForCell[index];
+    // スロットを詰める前に、消す三角形が覆っていた区画から取り除く。
+    UpdatePaintMapTiles(face.vertices.data() + slot * 3, -1);
+
     const int lastSlot = static_cast<int>(face.cellForSlot.size()) - 1;
     if (slot != lastSlot)
     {

@@ -1138,3 +1138,17 @@ PaintCoverage Stage::GetPaintCoverage() const
 {
     return impl->paint.GetPaintCoverage();
 }
+
+//*---------------------------------------------------------------------------------------
+//*【?】連続する塗装区画をまとめた描画用の行を返す
+//*
+//* [引数]
+//* なし
+//*
+//* [返値]
+//* Z、Xの順に並ぶ塗装区間の読み取り専用参照
+//*----------------------------------------------------------------------------------------
+const std::vector<Game::PaintMapRun>& Stage::GetPaintMapRuns() const
+{
+    return impl->paint.GetPaintMapRuns();
+}

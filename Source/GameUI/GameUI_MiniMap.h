@@ -1,5 +1,6 @@
 #pragma once
 #include "../Object2D.h"
+#include "../GameDefinitions.h"
 #include <vector>
 
 // ***************************************************************************************
@@ -16,14 +17,18 @@
 class GameUI_MiniMap : public Object2D
 {
 private:
-	float m_HorizontalAngle;      // ミニマップの水平回転角度（ラジアン）
+    float m_MapCos = 1.0f;
+    float m_MapSin = 0.0f;
     VECTOR m_CenterPos; // ミニマップの中心座標
     const std::vector<VECTOR>&m_SlimePositions;
 	const std::vector<VECTOR>&m_ItemPositions;
+    std::vector<VERTEX2D> m_PaintVertices;
+
 public:
     GameUI_MiniMap(const std::vector<VECTOR>& slimePositions, const std::vector<VECTOR>& itemPositions);
     ~GameUI_MiniMap();
 
+    void PreparePaintAreas(const std::vector<Game::PaintMapRun>& runs);
     void Init();
     void Update() override;
     void Draw()override;
@@ -34,7 +39,7 @@ public:
     /*　ミニマップ内に収める */
     void ClampToMinimap(int& x, int& y, int centerX, int centerY, float radius);
 
-	void SetHorizontalAngle(float angle) { m_HorizontalAngle = angle; }
+	void SetHorizontalAngle(float angle);
 	void SetCenterPos(const VECTOR& pos) { m_CenterPos = pos; }
 };
 

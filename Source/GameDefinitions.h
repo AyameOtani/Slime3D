@@ -30,6 +30,17 @@ namespace Game
 		VECTOR normal;
 	};
 
+	// ミニマップで塗りを集計・描画する区画の一辺（ワールド単位）
+	inline constexpr float PAINT_MAP_TILE_SIZE = 1.0f;
+	static_assert(PAINT_MAP_TILE_SIZE > 0.0f);
+
+    struct PaintMapRun
+    {
+        int z;       // 区画の行番号
+        int firstX;  // 連続して塗られた区画の両端（どちらも含む）
+        int lastX;
+    };
+
 	/// @brief 塗る範囲
 	struct PaintCoverage
 	{

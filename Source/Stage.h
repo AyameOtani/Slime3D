@@ -42,6 +42,7 @@ public:
 
     // 塗った範囲情報の取得
     Game::PaintCoverage GetPaintCoverage() const;
+    const std::vector<Game::PaintMapRun>& GetPaintMapRuns() const;
 
 private:
     struct Impl;

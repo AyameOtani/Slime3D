@@ -370,17 +370,7 @@ void GameScene::Draw()
     m_Stage.Draw();
     m_Stage.DrawPaint();
 
-    // 基底クラスの更新処理を呼びだす
-    Scene::Draw();
-
-    // --------------------------------------------
-    // シャドウマップのバインド解除
-    // --------------------------------------------
-    m_ShadowMap.ShadowMapUnbind();
-    Master::mpGameManager->GetSlimeManager()->DrawPaintShots();
-    VacuumTool::DrawLaunchGuide(*Master::mpGameManager->GetSlimeManager());
-    DrawItems();
-
+    // ObjectManager がミニマップを描く前に、このフレームの表示内容をそろえる。
     m_MiniMapItemPositions.clear();
     for (const WorldItem& item : m_Items)
     {
@@ -393,7 +383,17 @@ void GameScene::Draw()
     slimes->CollectActivePositions(m_MiniMapSlimePositions);
     m_pMiniMap->SetCenterPos(m_pPlayer->GetPosition());
     m_pMiniMap->SetHorizontalAngle(m_Camera.GetYaw());
-    
+    m_pMiniMap->PreparePaintAreas(m_Stage.GetPaintMapRuns());
+    Scene::Draw();
+
+    // --------------------------------------------
+    // シャドウマップのバインド解除
+    // --------------------------------------------
+    m_ShadowMap.ShadowMapUnbind();
+    Master::mpGameManager->GetSlimeManager()->DrawPaintShots();
+    VacuumTool::DrawLaunchGuide(*Master::mpGameManager->GetSlimeManager());
+    DrawItems();
+
     // シャドウマップテスト描画
     //m_ShadowMap.TestDraw(1420.0, 780.0f, 1920.0f, 1080.0f);
 

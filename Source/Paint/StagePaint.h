@@ -2,6 +2,9 @@
 #include <vector>
 #include <unordered_map>
 #include <cstdint>
+#include <map>
+#include <array>
+#include <utility>
 #include "../GameDefinitions.h"
 
 class Stage;
@@ -50,6 +53,15 @@ private:
     };
 
     std::unordered_map<int, Face> m_Faces;
+    static constexpr int PAINT_BLOCK_WIDTH = 32;
+    struct PaintMapBlock
+    {
+        std::array<int, PAINT_BLOCK_WIDTH> counts{}; // 各区画に重なる塗装セル数
+        int occupied = 0;
+    };
+    std::map<std::pair<int, int>, PaintMapBlock> m_PaintMapBlocks; // (行Z, ブロック左端X) 順
+    mutable std::vector<Game::PaintMapRun> m_PaintMapRuns;
+    mutable bool m_PaintMapRunsDirty = false;
     std::vector<SuctionCandidate> m_SuctionCandidates;
     std::vector<PaintFragment> m_Fragments;
     std::vector<VERTEX3D> m_FragmentVertices;
@@ -63,13 +75,16 @@ public:
     void ApplyToTriangle(int triangleId, const VECTOR& center, float radius, Game::PAINT_COLOR color);
     double CleanTriangle(int triangleId, const VECTOR& center, float radius);
     Game::PaintCoverage GetPaintCoverage() const;
+    const std::vector<Game::PaintMapRun>& GetPaintMapRuns() const;
     void UpdateSuction(const Stage& stage, const Game::SuctionInput& suction,
         float deltaTime, const std::vector<int>& triangleIds);
     void Draw();
 
 private:
     double EditTriangle(int triangleId, const VECTOR& center, float radius, std::uint8_t ink);
-    static void RemoveCell(Face& face, int index);
+    void UpdatePaintMapRow(int z, int firstX, int endX, int cellDelta);
+    void UpdatePaintMapTiles(const VERTEX3D* vertices, int cellDelta);
+    void RemoveCell(Face& face, int index);
     double UpdateCoverage(const Face& face, int cellDelta);
     void DrawFragments();
     static bool AdvanceFragment(PaintFragment& fragment, const Game::SuctionInput& suction, float deltaTime);
