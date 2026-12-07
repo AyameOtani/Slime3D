@@ -32,9 +32,9 @@ namespace Game::Item
     inline constexpr float WIDE_EFFECT_SCALE = 1.5f + WIDE_RANGE_SCALE; // ノズルの吸引エフェクトの表示倍率
     inline constexpr float WIDE_PULL_SCALE = 2.0f;  // スライムと落書きの破片を引き寄せる速度倍率
     inline constexpr float WIDE_CLEAN_SCALE = 2.0f; // 1秒間に吸い取る落書きの面積倍率
-    inline constexpr float OMNI_RANGE_SCALE = 1.5f;
+    inline constexpr float OMNI_RANGE_SCALE = 2.0f;
     inline constexpr float OMNI_PULL_SCALE = 3.0f;
-    inline constexpr float OMNI_CLEAN_SCALE = 2.0f;
+    inline constexpr float OMNI_CLEAN_SCALE = 2.2f;
     inline constexpr float PICKUP_RADIUS = 1.5f;
     inline constexpr float RESPAWN_SECONDS = 35.0f; // 取得してから同じ配置に戻るまでのゲーム内秒数
 

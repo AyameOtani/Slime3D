@@ -18,6 +18,7 @@ public:
 	GameManager();
 	~GameManager();
 
+	void Setup();
 	void Update();
 
 	SceneManager* GetSceneManager();

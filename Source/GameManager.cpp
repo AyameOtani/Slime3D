@@ -3,6 +3,35 @@
 
 GameManager::GameManager()
 {
+
+}
+
+
+GameManager::~GameManager()
+{
+	// サウンドの終了処理
+	mpSoundManager->Finalize();
+	// フォントの終了処理
+	mpFontManager->Finalize();
+	mpSceneManager->Finalize();
+
+	// スライムの終了処理
+	mpSlimeManager->Finalize();
+}
+
+
+//*---------------------------------------------------------------------------------------
+//*【?】シーンの初期化でGameManagerへのアクセスが出来ないため
+//*		コンストラクタ内の生成処理をこっちに移行
+//*
+//* [引数]
+//* なし
+//*
+//* [返値]
+//* なし
+//*----------------------------------------------------------------------------------------
+void GameManager::Setup()
+{
 	mpSceneManager = std::make_unique<SceneManager>();
 	mpSoundManager = std::make_unique<SoundManager>();
 	mpResourceManager = std::make_unique<ResourceManager>();
@@ -23,18 +52,6 @@ GameManager::GameManager()
 	mpTimeManager->Init();
 }
 
-
-GameManager::~GameManager()
-{
-	// サウンドの終了処理
-	mpSoundManager->Finalize();
-	// フォントの終了処理
-	mpFontManager->Finalize();
-	mpSceneManager->Finalize();
-
-	// スライムの終了処理
-	mpSlimeManager->Finalize();
-}
 
 
 //*---------------------------------------------------------------------------------------

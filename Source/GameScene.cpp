@@ -227,8 +227,8 @@ void GameScene::Initialize()
             Master::mpGameManager->GetSlimeManager()->SpawnSlime(spawn);
         }
     };
-    spawnGroup(SlimeDef::SLIME_SPLIT_PHASE::PHASE_0, 10);
     spawnGroup(SlimeDef::SLIME_SPLIT_PHASE::PHASE_3, 105);
+    spawnGroup(SlimeDef::SLIME_SPLIT_PHASE::PHASE_0, 10);
 }
 
 
@@ -425,6 +425,9 @@ void GameScene::Finalize()
         GetObjectManager()->DeleteAllIfNeeded();
         m_pMiniMap = nullptr;
     }
+
+    // スライムプールを破棄
+    Master::mpGameManager->GetSlimeManager()->DestroyPool();
 
     ClearItems();
     m_ShadowMap.Finalize();

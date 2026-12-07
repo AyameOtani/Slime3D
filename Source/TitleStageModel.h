@@ -6,7 +6,9 @@
 // 読み込むモデルのパスや表示位置、倍率を管理する
 namespace TitleStageConfig
 {
-    constexpr const char* kStageModelPath = "Resource\\Stage\\stage01.mqo"; // ステージモデルのパス
+    constexpr const char* kStageModel01Path = "Resource\\Stage\\stage1men .mqo"; // ステージモデルのパス
+    constexpr const char* kStageModel02Path = "Resource\\Stage\\stage2men.mqo"; // ステージモデルのパス
+    constexpr const char* kStageModel03Path = "Resource\\Stage\\stage3men.mqo"; // ステージモデルのパス
     constexpr float kStageScale = 1.0f;               // ステージの表示倍率
 
     // 表示位置（スライムと同じ奥行きに合わせる）
@@ -27,6 +29,7 @@ public:
     TitleStageModel& operator=(const TitleStageModel&) = delete;
 
     void Initialize();                                // 初期化
+    void Update();                                      // ステージ描画
     void Draw();                                      // ステージ描画
     void Finalize();                                  // 終了処理
 

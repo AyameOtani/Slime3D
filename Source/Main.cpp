@@ -51,6 +51,7 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance,
 	// Manager関係の初期化
 	//Master::mpGameManager->Initialize();
 	Master::mpGameManager = new GameManager();
+	Master::mpGameManager->Setup();
 
 	Master::mpEffectManager = new EffectManager();
 	Master::mpDebugger = new Debugger();
