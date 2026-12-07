@@ -13,7 +13,7 @@ namespace
     const int MINIMAP_Y = 800;
     const float MINIMAP_SCALE = 2.0f;
 	const int MINIMAP_RADIUS = 130;
-    constexpr float MIN_PAINT_HALF_PIXELS = 2.0f; // 塗り跡の最小半幅（ピクセル）
+    constexpr float MIN_PAINT_HALF_PIXELS = 2.0f; // 塗り跡の最小半幅（ピクセルｄ）
     const int ENEMY_SIZE = 4;
     const int PLAYER_SIZE = 4;
     const int ITEM_SIZE = 5;
@@ -72,7 +72,7 @@ void GameUI_MiniMap::Draw()
     DrawCircle(MINIMAP_X, MINIMAP_Y, MINIMAP_RADIUS + 10,   GetColor(70, 122, 122), TRUE);
     DrawCircle(MINIMAP_X, MINIMAP_Y, MINIMAP_RADIUS + 4,    GetColor(0, 0, 0), TRUE);
     DrawCircle(MINIMAP_X, MINIMAP_Y, MINIMAP_RADIUS + 2,    GetColor(200, 200, 200), TRUE);
-    DrawCircle(MINIMAP_X, MINIMAP_Y, MINIMAP_RADIUS,        GetColor(128, 255, 255), TRUE);
+    DrawCircle(MINIMAP_X, MINIMAP_Y, MINIMAP_RADIUS,        GetColor(48, 135, 135), TRUE);
     SetDrawBlendMode(DX_BLENDMODE_NOBLEND, 0);
 
     if (!m_PaintVertices.empty())
@@ -115,7 +115,7 @@ void GameUI_MiniMap::Draw()
         if (abs(enemyMapX - MINIMAP_X) < MINIMAP_RADIUS + 5 && abs(enemyMapY - MINIMAP_Y) < MINIMAP_RADIUS + 5)
         {
             DrawCircle(enemyMapX, enemyMapY, ENEMY_SIZE + OUTLINE, GetColor(32, 32, 32), TRUE);
-            DrawCircle(enemyMapX, enemyMapY, ENEMY_SIZE, GetColor(32, 255, 255), TRUE);
+            DrawCircle(enemyMapX, enemyMapY, ENEMY_SIZE, GetColor(255, 32, 32), TRUE);
         }
         //else
         //{
@@ -139,7 +139,7 @@ void GameUI_MiniMap::Draw()
         // ミニマップ内に収まるようにする
         if (abs(itemMapX - MINIMAP_X) < MINIMAP_RADIUS + 5 && abs(itemMapY - MINIMAP_Y) < MINIMAP_RADIUS + 5)
         {
-            DrawCircle(itemMapX, itemMapY, ITEM_SIZE + OUTLINE + 1, GetColor(255, 128, 255), TRUE); // ピンクっぽい縁
+            DrawCircle(itemMapX, itemMapY, ITEM_SIZE + OUTLINE + 2, GetColor(255, 64, 255), TRUE); // ピンクっぽい縁
             DrawCircle(itemMapX, itemMapY, ITEM_SIZE, GetColor(255, 255, 0), TRUE);
         }
     }
@@ -159,7 +159,7 @@ void GameUI_MiniMap::Draw()
 void GameUI_MiniMap::PreparePaintAreas(const std::vector<Game::PaintMapRun>& runs)
 {
     m_PaintVertices.clear();
-    const COLOR_U8 color = GetColorU8(166, 74, 178, 255);
+    const COLOR_U8 color = GetColorU8(196, 104, 208, 255);
     const float half = (std::max)(Game::PAINT_MAP_TILE_SIZE * 0.5f, MIN_PAINT_HALF_PIXELS / MINIMAP_SCALE);
     const float worldRadius = MINIMAP_RADIUS / MINIMAP_SCALE;
     const auto makeVertex = [&](float x, float z) -> VERTEX2D
