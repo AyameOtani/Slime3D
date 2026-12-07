@@ -18,6 +18,8 @@ namespace  HoverImagePath
 {
 	static const std::string GameStartButton = "Resource/Button/game_start.png"; // ゲームスタートボタンの画像パス
 	static const std::string ExplainButton = "Resource/Button/game_end.png";		 // 操作説明ボタンの画像パス
+
+	static const std::string GameLogo = "Resource/UI/GameLogo.png"; // ゲームのロゴ
 }
 
 
@@ -69,4 +71,7 @@ private:
 	static constexpr float ButtonNormalScale = 0.3f;
 	// ボタンのマウスホバー時の拡大率を定義
 	static constexpr float ButtonHoverScale = 0.35f;
+
+	// ロゴ画像を格納する変数
+	int logoHandle = -1;
 };
