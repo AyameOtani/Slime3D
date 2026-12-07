@@ -155,30 +155,13 @@ void TitleScene::Draw()
 
     // ステージを先に描画し、その上にスライムを描画する
     mTitleStage.Draw();
-
     // タイトル用モデルの描画
     mTitleModel.Draw();
-
-<<<<<<< HEAD
-    DrawLogo();
-
-    // 基底クラスの描画処理を呼びだす
-    Scene::Draw();
-
-    // 後続の3D描画や次フレームのために3D用Zバッファ設定を戻す
-    SetUseZBuffer3D(TRUE);
-    SetWriteZBuffer3D(TRUE);
-=======
 
     // 基底クラスの更新処理を呼びだす
     Scene::Draw();
 
-
-    // ボタン描画
-    m_GameStart.Draw();
-    m_ExplainGraph.Draw();
-
->>>>>>> main
+    DrawLogo(); //UI系統を描画
 }
 
 
