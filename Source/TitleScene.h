@@ -63,9 +63,13 @@ private:
 	VECTOR GetSlimePosition() const;
 
 	// ボタン位置の定数
-	static constexpr int HOVER_BUTTON_X = Utility::SCREEN_WIDTH / 2; // ボタン位置X
-	static constexpr int HOVER_BUTTON_Y = 700; // ボタン位置Y
-	static constexpr int BUTTON_DIST_Y = 160;  // ボタン同士の縦の距離(一旦一列でやってます 大谷)
+	static constexpr int HOVER_BUTTON_X = Utility::SCREEN_WIDTH / 2 -400; // ボタン位置X
+	static constexpr int HOVER_BUTTON_Y = 750; // ボタン位置Y
+	static constexpr int BUTTON_DIST_Y = 150;  // ボタン同士の縦の距離
+
+	static constexpr int LOGO_X = HOVER_BUTTON_X; // ロゴX
+	static constexpr int LOGO_Y = 400;  // ロゴY
+
 
 	// ---ホバーのサイズ ---
 	// ボタンの通常時の拡大率を定義
@@ -76,5 +80,5 @@ private:
 
 	// ロゴ関係
 	int logoHandle = -1;
-	float logoScale = 0.4f;
+	float logoScale = 0.6f;
 };

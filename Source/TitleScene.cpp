@@ -100,7 +100,7 @@ void TitleScene::DrawLogo()
 
     if (logoHandle >= 0)
     {
-        DrawRotaGraph(Utility::SCREEN_WIDTH / 2, Utility::SCREEN_HEIGHT / 2 - 200, logoScale, 0.0f, logoHandle, TRUE);
+        DrawRotaGraph(LOGO_X, LOGO_Y, logoScale, 0.0f, logoHandle, TRUE);
     }
 
     // ボタン描画
