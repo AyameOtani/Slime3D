@@ -35,6 +35,13 @@ TitleScene::~TitleScene()
 
 void TitleScene::Initialize()
 {
+    if (logoHandle >= 0)
+    {
+        DeleteGraph(logoHandle);
+    }
+    logoHandle = LoadGraph(HoverImagePath::GameLogo.c_str());
+
+
     // ステージを先に読み込む
     mTitleStage.Initialize();
 
@@ -85,22 +92,46 @@ void TitleScene::UpdateHoverButton()
     }
 }
 
+void TitleScene::DrawLogo()
+{
+    // 2D描画はZバッファを使わずに手前へ描画しています
+    SetUseZBufferFlag(FALSE);
+    SetWriteZBufferFlag(FALSE);
+
+    if (logoHandle >= 0)
+    {
+        DrawRotaGraph(Utility::SCREEN_WIDTH / 2, Utility::SCREEN_HEIGHT / 2 - 200, logoScale, 0.0f, logoHandle, TRUE);
+    }
+
+    // ボタン描画
+    m_GameStart.Draw();
+    m_ExplainGraph.Draw();
+
+    SetUseZBuffer3D(TRUE);
+    SetWriteZBuffer3D(TRUE);
+}
+
 
 void TitleScene::Draw()
 {
+    // 3D描画用にZバッファを有効化する
+    SetUseZBuffer3D(TRUE);
+    SetWriteZBuffer3D(TRUE);
+
     // ステージを先に描画し、その上にスライムを描画する
     mTitleStage.Draw();
 
     // タイトル用モデルの描画
     mTitleModel.Draw();
 
-    // ボタン描画
-    m_GameStart.Draw();
-    m_ExplainGraph.Draw();
+    DrawLogo();
 
-
-    // 基底クラスの更新処理を呼びだす
+    // 基底クラスの描画処理を呼びだす
     Scene::Draw();
+
+    // 後続の3D描画や次フレームのために3D用Zバッファ設定を戻す
+    SetUseZBuffer3D(TRUE);
+    SetWriteZBuffer3D(TRUE);
 }
 
 
@@ -113,6 +144,12 @@ VECTOR TitleScene::GetSlimePosition() const
 
 void TitleScene::Finalize()
 {
+    if (logoHandle >= 0)
+    {
+        DeleteGraph(logoHandle);
+        logoHandle = -1;
+    }
+
     // ステージを解放する
     mTitleStage.Finalize();
 
