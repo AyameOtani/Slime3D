@@ -1,4 +1,5 @@
 #include "TitleStageModel.h"
+#include "Utility.h"
 
 //*---------------------------------------------------------------------------------------
 //*【コンストラクタ】
@@ -41,13 +42,40 @@ void TitleStageModel::Initialize()
         TitleStageConfig::kStagePosY,
         TitleStageConfig::kStagePosZ);
 
+    int stageModelResult = Helper::Math::RandRange(0, 2);
+    std::string stageModelPath = TitleStageConfig::kStageModel01Path;
+    if (stageModelResult == 1)
+    {
+        stageModelPath = TitleStageConfig::kStageModel02Path;
+    }
+    else if (stageModelResult == 2)
+    {
+        stageModelPath = TitleStageConfig::kStageModel03Path;
+    }
+
     // ステージを読み込む
     // 読み込みに失敗した場合は描画せず、床の判定もできない状態のままにする
     loaded = mStage.Initialize(
-        TitleStageConfig::kStageModelPath,
+        stageModelPath.c_str(),
         TitleStageConfig::kStageScale,
         position);
 }
+
+//*---------------------------------------------------------------------------------------
+//*【ステージの更新】
+//*
+//* [引数] なし
+//* [返値] なし
+//*----------------------------------------------------------------------------------------
+void TitleStageModel::Update()
+{
+    // 読み込まれていない場合は描画しない
+    if (!loaded) return;
+
+    // ステージの更新を行う
+    mStage.Update({});
+}
+
 
 //*---------------------------------------------------------------------------------------
 //*【ステージの描画】
@@ -62,6 +90,7 @@ void TitleStageModel::Draw()
 
     // ステージ本体を描画する
     mStage.Draw();
+    mStage.DrawPaint();
 }
 
 //*---------------------------------------------------------------------------------------

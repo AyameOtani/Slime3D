@@ -5,6 +5,8 @@
 #include "Stage.h"
 #include "PlayerObject.h"
 #include "Master.h"
+#include "Scene.h"
+#include "ObjectManager.h"
 
 using namespace Game::Slime;
 
@@ -62,7 +64,7 @@ bool SlimeManager::Setup()
             // 1.半径 2.移動速度 3.合体時間
              
             // 未分裂状態
-            { 2.0f, 3.0f, 10.0f },
+            { 1.8f, 3.0f, 10.0f },
             
             // １段階目
             { 1.5f, 4.0f, 7.0f },
@@ -71,7 +73,7 @@ bool SlimeManager::Setup()
             { 1.0f, 5.0f, 7.0f },
             
             // ３段階目
-            { 0.5f, 8.0f, 6.0f },
+            { 0.5f, 7.0f, 6.0f },
         },
     };
 
@@ -568,6 +570,56 @@ void SlimeManager::DrawPaintShots() const
 void SlimeManager::MergerSlime()
 {
 
+}
+
+//*---------------------------------------------------------------------------------------
+//*【?】スライムプールを破棄する
+//*     シーンごとにObjectManagerを破棄しているため、
+//*     スライムを再度登録しなおさないといけない。それは面倒くさいのでプールごと作り直す
+//*     再度Setupを呼び出すことで、プールを作れる
+//* 
+//* [引数]
+//* なし
+//*
+//* [返値]
+//* なし
+//*----------------------------------------------------------------------------------------
+void SlimeManager::DestroyPool()
+{
+    // 削除する個体への参照や、シーン固有の状態を消す。
+    ResetCaptureStats();
+
+    if (!m_pSlimePool)
+    {
+        m_SpawnedSlimes.clear();
+        return;
+    }
+
+    // 出現中の個体も返し、全個体をプール内にそろえる。
+    for (SlimeObject* obj : m_SpawnedSlimes)
+    {
+        m_pSlimePool->release(obj);
+    }
+    m_SpawnedSlimes.clear();
+
+    // 一度も出現していない待機中の個体も、削除対象にする。
+    m_pSlimePool->ForEachPooled([](SlimeObject* obj)
+        {
+            obj->SetActive(false);
+            obj->SetDeleteFlag(true);
+        });
+
+    // プール内の参照を破棄する。
+    // 現在のObjectPoolのデストラクタは個体をdeleteしない。
+    m_pSlimePool.reset();
+
+    // ObjectManagerのリストから除去し、実体をdeleteする。
+    auto* objects = Master::mpGameManager
+        ->GetSceneManager()
+        ->GetCurrentScene()
+        ->GetObjectManager();
+
+    objects->DeleteAllIfNeeded();
 }
 
 //*---------------------------------------------------------------------------------------

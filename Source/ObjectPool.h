@@ -115,6 +115,15 @@ public:
         m_CreateCounter = 0; 
     }
 
+    // 待機中の個体すべてに処理を行う。
+    // 使用中の個体は含まれない。
+    void ForEachPooled(const std::function<void(T*)>& function)
+    {
+        for (T* obj : m_pObjects)
+        {
+            function(obj);
+        }
+    }
 
     /// <summary>
     /// 最大生成数の取得

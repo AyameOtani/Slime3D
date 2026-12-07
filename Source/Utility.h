@@ -3,6 +3,7 @@
 #include <string>
 #include <algorithm>
 #include <cmath>
+#include <random>
 
 // プログラム内で共通して使用する関数定義などをここに記述しておく
 //　関数なども記述していく
@@ -59,6 +60,14 @@ namespace Helper
         {
             float r = static_cast<float>(rand()) / static_cast<float>(RAND_MAX);
             return _min + r * (_max - _min);
+        }
+
+        // intばーじょん
+        inline int RandRange(int _min, int _max)
+        {
+            static std::mt19937 engine(std::random_device{}());
+            std::uniform_int_distribution<int> dist(_min, _max);
+            return dist(engine);
         }
 
         /* ラジアンを -π ～ π の範囲に収める 大谷追加*/

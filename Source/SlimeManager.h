@@ -71,7 +71,13 @@ public:
     void FirePaintShot(VECTOR from, VECTOR target, float radius, Game::PAINT_COLOR color);
     void UpdatePaintShots(Stage& stage, PlayerObject& player, float dt);
     void DrawPaintShots() const;
-    void MergerSlime();             // スライムの合体
+    void MergerSlime();// スライムの合体
+
+    // スライムプールを破棄する
+    // シーンごとにObjectManagerを破棄しているため、
+    // スライムを再度登録しなおさないといけない。それは面倒くさいのでプールごと作り直す
+    // 再度Setupを呼び出すことで、プールを作れる
+    void DestroyPool();
     
     void ResetCaptureStats();       // 捕獲統計をリセットする
     void SetSuction(const Game::SuctionInput& suction);
