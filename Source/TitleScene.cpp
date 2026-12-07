@@ -52,6 +52,41 @@ void TitleScene::Initialize()
 
     // タイトル用カメラを初期化する
     mTitleCamera.Initialize(slimePosition);
+    
+    
+    
+    Master::mpGameManager->GetSlimeManager()->Setup();
+    Master::mpGameManager->GetSlimeManager()->ResetCaptureStats();
+    // 大・小それぞれにジャンプ型とシューター型を1体ずつ混ぜる。
+    const auto spawnGroup = [&](SlimeDef::SLIME_SPLIT_PHASE phase, int count)
+        {
+            SlimeDef::SlimeSpawnParams spawn;
+            spawn.splitPhase = phase;
+            spawn.color = 0;
+            const float RandPosMax = 15.0f;
+            const float RandPosMin = -15.0f;
+            for (int i = 0; i < count; ++i)
+            {
+                VECTOR randPos = VGet(Helper::Math::RandRange(RandPosMin, RandPosMax), Helper::Math::RandRange(RandPosMin, RandPosMax), Helper::Math::RandRange(RandPosMin, RandPosMax));
+                spawn.position = VGet(0.0f, 30.0f, 300.0f);
+                spawn.position = VAdd(spawn.position, randPos);
+
+                spawn.type = SlimeDef::SLIME_TYPE::NORMAL;
+                if (i % 2 == 0)
+                {
+                    spawn.type = SlimeDef::SLIME_TYPE::JUMP;
+                }
+                if (i % 4 == 0)
+                {
+                    spawn.type = SlimeDef::SLIME_TYPE::SHOOTING;
+                }
+                Master::mpGameManager->GetSlimeManager()->SpawnSlime(spawn);
+            }
+        };
+    spawnGroup(SlimeDef::SLIME_SPLIT_PHASE::PHASE_3, 60);
+    spawnGroup(SlimeDef::SLIME_SPLIT_PHASE::PHASE_2, 10);
+    spawnGroup(SlimeDef::SLIME_SPLIT_PHASE::PHASE_1, 5);
+    spawnGroup(SlimeDef::SLIME_SPLIT_PHASE::PHASE_0, 3);
 }
 
 
@@ -124,6 +159,7 @@ void TitleScene::Draw()
     // タイトル用モデルの描画
     mTitleModel.Draw();
 
+<<<<<<< HEAD
     DrawLogo();
 
     // 基底クラスの描画処理を呼びだす
@@ -132,6 +168,17 @@ void TitleScene::Draw()
     // 後続の3D描画や次フレームのために3D用Zバッファ設定を戻す
     SetUseZBuffer3D(TRUE);
     SetWriteZBuffer3D(TRUE);
+=======
+
+    // 基底クラスの更新処理を呼びだす
+    Scene::Draw();
+
+
+    // ボタン描画
+    m_GameStart.Draw();
+    m_ExplainGraph.Draw();
+
+>>>>>>> main
 }
 
 
@@ -152,6 +199,9 @@ void TitleScene::Finalize()
 
     // ステージを解放する
     mTitleStage.Finalize();
+
+    // プールを解放
+    Master::mpGameManager->GetSlimeManager()->DestroyPool();
 
     // BGM停止
     //Master::mpSoundManager->StopBGM();
