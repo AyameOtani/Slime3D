@@ -1,8 +1,17 @@
-#include "FontManager.h"
+ï»¿#include "FontManager.h"
 
 #include <DxLib.h>
 #include <cstdarg>
 #include <cstdio>
+#include <cstring>
+
+namespace
+{
+    void FormatString(char* buffer, size_t bufferSize, const char* format, va_list args)
+    {
+        vsnprintf(buffer, bufferSize, format, args);
+    }
+}
 
 FontManager::FontManager()
 {
@@ -16,7 +25,7 @@ void FontManager::Initialize()
 {
     // 
     // 
-    // ‚É‚ ‚éƒtƒHƒ“ƒg‚ğ“Ç‚İ‚ñ‚Åg—p‚Å‚«‚é‚æ‚¤‚É‚·‚é
+    // ã«ã‚ã‚‹ãƒ•ã‚©ãƒ³ãƒˆã‚’èª­ã¿è¾¼ã‚“ã§ä½¿ç”¨ã§ãã‚‹ã‚ˆã†ã«ã™ã‚‹
     AddFontResourceEx(
         "Resource/Font/dotFont/x12y16pxMaruMonica.ttf",
         FR_PRIVATE,
@@ -26,7 +35,7 @@ void FontManager::Initialize()
 
 void FontManager::Finalize()
 {
-    // ì¬‚µ‚½ƒtƒHƒ“ƒg‚ğ‚·‚×‚Äíœ‚·‚é
+    // ä½œæˆã—ãŸãƒ•ã‚©ãƒ³ãƒˆã‚’ã™ã¹ã¦å‰Šé™¤ã™ã‚‹
     for (auto& font : mDotFontHandles)
     {
         DeleteFontToHandle(font.second);
@@ -37,16 +46,16 @@ void FontManager::Finalize()
 
 int FontManager::GetDotFontHandle(int size)
 {
-    // ‚·‚Å‚É“¯‚¶ƒTƒCƒY‚ÌƒtƒHƒ“ƒg‚ªì‚ç‚ê‚Ä‚¢‚é‚©Šm”F
+    // ã™ã§ã«åŒã˜ã‚µã‚¤ã‚ºã®ãƒ•ã‚©ãƒ³ãƒˆãŒä½œã‚‰ã‚Œã¦ã„ã‚‹ã‹ç¢ºèª
     auto it = mDotFontHandles.find(size);
 
     if (it != mDotFontHandles.end())
     {
-        // ‚·‚Å‚É‘¶İ‚·‚é‚Ì‚ÅA‚»‚Ìƒnƒ“ƒhƒ‹‚ğ•Ô‚·
+        // ã™ã§ã«å­˜åœ¨ã™ã‚‹ã®ã§ã€ãã®ãƒãƒ³ãƒ‰ãƒ«ã‚’è¿”ã™
         return it->second;
     }
 
-    // ‚Ü‚¾‘¶İ‚µ‚È‚¢‚Ì‚ÅV‚µ‚­ì¬‚·‚é
+    // ã¾ã å­˜åœ¨ã—ãªã„ã®ã§æ–°ã—ãä½œæˆã™ã‚‹
     int handle = CreateDotFont(size);
 
     if (handle == -1)
@@ -54,7 +63,7 @@ int FontManager::GetDotFontHandle(int size)
         return -1;
     }
 
-    // ƒTƒCƒY‚ÆƒtƒHƒ“ƒgƒnƒ“ƒhƒ‹‚ğ•Û‘¶
+    // ã‚µã‚¤ã‚ºã¨ãƒ•ã‚©ãƒ³ãƒˆãƒãƒ³ãƒ‰ãƒ«ã‚’ä¿å­˜
     mDotFontHandles[size] = handle;
 
     return handle;
@@ -68,12 +77,12 @@ int FontManager::CreateDotFont(int size)
         5
     );
 
-    // ƒtƒHƒ“ƒg‚Ìì¬‚É¸”s‚µ‚½ê‡
+    // ãƒ•ã‚©ãƒ³ãƒˆã®ä½œæˆã«å¤±æ•—ã—ãŸå ´åˆ
     if (handle == -1)
     {
-        printfDx("ƒhƒbƒgƒtƒHƒ“ƒg‚Ìì¬‚É¸”s‚µ‚Ü‚µ‚½B\n");
+        printfDx("ãƒ‰ãƒƒãƒˆãƒ•ã‚©ãƒ³ãƒˆã®ä½œæˆã«å¤±æ•—ã—ã¾ã—ãŸã€‚\n");
 
-        // •W€ƒtƒHƒ“ƒg‚Å‘ã‘Ö
+        // æ¨™æº–ãƒ•ã‚©ãƒ³ãƒˆã§ä»£æ›¿
         handle = CreateFontToHandle(
             NULL,
             size,
@@ -93,7 +102,7 @@ void FontManager::DrawDotString(
     ...
     )
 {
-    // w’è‚³‚ê‚½ƒTƒCƒY‚ÌƒtƒHƒ“ƒg‚ğæ“¾
+    // æŒ‡å®šã•ã‚ŒãŸã‚µã‚¤ã‚ºã®ãƒ•ã‚©ãƒ³ãƒˆã‚’å–å¾—
     int fontHandle = GetDotFontHandle(size);
 
     if (fontHandle == -1)
@@ -101,27 +110,47 @@ void FontManager::DrawDotString(
         return;
     }
 
-    // printfŒ`®‚Å•¶š—ñ‚ğì¬‚·‚é
+    // printfå½¢å¼ã§æ–‡å­—åˆ—ã‚’ä½œæˆã™ã‚‹
     char buffer[1024];
 
     va_list args;
     va_start(args, format);
-
-    vsnprintf(
-        buffer,
-        sizeof(buffer),
-        format,
-        args
-    );
-
+    FormatString(buffer, sizeof(buffer), format, args);
     va_end(args);
 
-    // ì¬‚µ‚½•¶š—ñ‚ğ•`‰æ
+    // ä½œæˆã—ãŸæ–‡å­—åˆ—ã‚’æç”»
     DrawStringToHandle(
         x,
         y,
         buffer,
         color,
+        fontHandle
+    );
+}
+
+int FontManager::GetDotStringWidth(
+    int size,
+    const char* format,
+    ...
+    )
+{
+    int fontHandle = GetDotFontHandle(size);
+
+    if (fontHandle == -1)
+    {
+        return 0;
+    }
+
+    char buffer[1024];
+
+    va_list args;
+    va_start(args, format);
+    FormatString(buffer, sizeof(buffer), format, args);
+    va_end(args);
+
+    return GetDrawStringWidthToHandle(
+        buffer,
+        static_cast<int>(std::strlen(buffer)),
         fontHandle
     );
 }

@@ -210,6 +210,9 @@
     <ClCompile Include="Source\ExplainScene.cpp">
       <Filter>ソース ファイル</Filter>
     </ClCompile>
+    <ClCompile Include="Source\GameUI\GameUI_Countdown.cpp">
+      <Filter>ソース ファイル</Filter>
+    </ClCompile>
     <ClCompile Include="Source\HoverImageButton.cpp">
       <Filter>ソース ファイル</Filter>
     </ClCompile>
@@ -351,6 +354,9 @@
       <Filter>ヘッダー ファイル\Stage</Filter>
     </ClInclude>
     <ClInclude Include="Source\ExplainScene.h">
+      <Filter>ヘッダー ファイル</Filter>
+    </ClInclude>
+    <ClInclude Include="Source\GameUI\GameUI_Countdown.h">
       <Filter>ヘッダー ファイル</Filter>
     </ClInclude>
     <ClInclude Include="Source\HoverImageButton.h">

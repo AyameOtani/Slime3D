@@ -203,6 +203,7 @@ void GameScene::Initialize()
     boxes = m_Stage.GetBoxes();
 
 
+    m_pCountdown = new GameUI_Countdown();
     m_pMiniMap = new GameUI_MiniMap(m_MiniMapSlimePositions, m_MiniMapItemPositions);
    
 
@@ -419,12 +420,17 @@ void GameScene::Finalize()
     {
         m_pPlayer->GetVacuumTool().Stop();
     }
+    if (m_pCountdown)
+    {
+        m_pCountdown->SetDeleteFlag(true);
+        m_pCountdown = nullptr;
+    }
     if (m_pMiniMap)
     {
         m_pMiniMap->SetDeleteFlag(true);
-        GetObjectManager()->DeleteAllIfNeeded();
         m_pMiniMap = nullptr;
     }
+    GetObjectManager()->DeleteAllIfNeeded();
 
     ClearItems();
     m_ShadowMap.Finalize();
