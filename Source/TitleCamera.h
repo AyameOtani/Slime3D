@@ -13,7 +13,7 @@ namespace TitleCameraConfig
     constexpr float kHeight = 9.0f;           // カメラの高さ
     constexpr float kTargetY = 1.35f;         // 注視点の高さ
 
-    constexpr float kRotateSpeed = 0.004f;     // 1フレームあたりの回転量（ラジアン）
+    constexpr float kRotateSpeed = 0.003f;     // 1フレームあたりの回転量（ラジアン）
 }
 
 // タイトル用カメラのクラス
