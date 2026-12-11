@@ -403,7 +403,7 @@ void GameScene::Draw()
 }
 
 //*---------------------------------------------------------------------------------------
-//*【?】プレイヤーの吸引エフェクトを停止し、シャドウマップを解放する
+//*【?】プレイヤーと演出を終了し、シーンのリソースを解放する
 //*
 //* [引数]
 //* なし
@@ -419,6 +419,8 @@ void GameScene::Finalize()
     if (m_pPlayer)
     {
         m_pPlayer->GetVacuumTool().Stop();
+        m_pPlayer->SetDeleteFlag(true);
+        m_pPlayer = nullptr;
     }
     if (m_pCountdown)
     {

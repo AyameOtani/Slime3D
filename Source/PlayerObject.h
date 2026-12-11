@@ -3,6 +3,8 @@
 #include "GameDefinitions.h"
 #include "VacuumTool.h"
 #include "SlimeModel.h"
+#include "Animation/Animator.h"
+#include <vector>
 
 // ***************************************************************************************
 // ---------------------------------------------------------------------------------------
@@ -14,6 +16,9 @@
 class PlayerObject :  public Object3D
 {
 private:
+	Animator m_Animator;
+	int m_ModelHandle = -1;
+	std::vector<int> m_MotionHandles; // ResourceManagerから取得した複製を所有する
 	VacuumTool m_VacuumTool;		// 吸引ツール
 	bool m_IsCameraRelativeMove;	// カメラの向きに合わせて、移動方向を変えるかどうかのフラグ
 	bool m_IsGrounded;				// 接地状態か
@@ -49,6 +54,8 @@ public:
 	void SetMoveParameters(const VECTOR& camerafoward, float dt, float groundMoveScale = 1.0f);
 
 private:
+	void ReleaseModel();
+	void UpdateAnimation(bool wasGrounded, bool jumped);
 	void ResolveCollision(const Game::BoxCollider& box);
 	VECTOR ClosestPoint(const VECTOR& p, const Game::BoxCollider& box);
 };

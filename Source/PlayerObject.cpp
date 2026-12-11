@@ -13,6 +13,30 @@ namespace
 	constexpr float GRAVITY							= 30.0f;
 	constexpr float MAX_FALL_SPEED					= 10.0f;
 	constexpr float JUMP_POWER						= 10.0f;
+	// PlayerModel.mv1 の直立時の高さ。ゲーム内では従来のカプセルの全高に合わせる。
+	constexpr float PLAYER_MODEL_HEIGHT = 160.69f;
+	constexpr float RUN_SPEED_THRESHOLD = 0.25f;
+	constexpr float MOTION_BLEND_SECONDS = 0.12f;
+	constexpr char IDLE[] = "Idle";
+	constexpr char RUN[] = "RunForward";
+	constexpr char JUMP_UP[] = "JumpUp";
+	constexpr char JUMP_LOOP[] = "JumpLoop";
+	constexpr char JUMP_DOWN[] = "JumpDown";
+
+	struct PlayerMotion
+	{
+		const char* name;
+		float speed;
+		bool loop;
+	};
+	constexpr PlayerMotion PLAYER_MOTIONS[] =
+	{
+		{ IDLE,      1.0f, true  },
+		{ RUN,       1.0f, true  },
+		{ JUMP_UP,   1.6f, false }, // 約0.33秒で踏み切り、現在のジャンプの頂点につなぐ
+		{ JUMP_LOOP, 1.0f, true  },
+		{ JUMP_DOWN, 1.0f, false }
+	};
 }
 
 //*---------------------------------------------------------------------------------------
@@ -34,11 +58,17 @@ PlayerObject::PlayerObject()
 }
 
 //*---------------------------------------------------------------------------------------
-//*【?】デストラクタ
+//*【?】プレイヤーが所有するモデルを解放する
+//*
+//* [引数]
+//* なし
+//*
+//* [返値]
+//* なし
 //*----------------------------------------------------------------------------------------
 PlayerObject::~PlayerObject()
 {
-
+	ReleaseModel();
 }
 
 //*---------------------------------------------------------------------------------------
@@ -53,16 +83,73 @@ void PlayerObject::OnPaintShotHit(Game::PAINT_COLOR /*color*/)
 }
 
 //*---------------------------------------------------------------------------------------
-//*【?】初期化
+//*【?】モデルと5つの動きを準備し、待機姿勢で開始する
 //*
 //* [引数]
-//* definition : スライムの固定データの参照
-//* splitPhase : 分裂の状態 
-//* 
-//* [返値]なし
+//* なし
+//*
+//* [返値]
+//* なし
 //*----------------------------------------------------------------------------------------
 void PlayerObject::Init()
 {
+	ReleaseModel();
+	auto* resources = Master::mpGameManager->GetResourceManager();
+	m_ModelHandle = resources->LoadModel("Resource/Player/MV1/PlayerModel.mv1");
+	if (m_ModelHandle < 0)
+	{
+		LogFileAdd("PlayerModel.mv1 の読み込みに失敗しました。");
+		return;
+	}
+	m_Animator.SetModelHandle(m_ModelHandle);
+	for (const auto& motion : PLAYER_MOTIONS)
+	{
+		const std::string path = std::string("Resource/Player/MV1/ANIM_") + motion.name + ".mv1";
+		const int source = resources->LoadModel(path);
+		if (source >= 0)
+		{
+			m_MotionHandles.push_back(source);
+		}
+		if (source < 0 || !m_Animator.AddClip(motion.name, {0, source, motion.speed, motion.loop}))
+		{
+			LogFileAdd(("プレイヤーのアニメーションを登録できませんでした: " + path).c_str());
+			ReleaseModel();
+			return;
+		}
+	}
+
+	if (!m_Animator.Play(IDLE))
+	{
+		LogFileAdd("プレイヤーの待機アニメーションを開始できませんでした。");
+		ReleaseModel();
+		return;
+	}
+	const float scale = (BODY_HEIGHT + 2.0f * BODY_RADIUS) / PLAYER_MODEL_HEIGHT;
+	MV1SetScale(m_ModelHandle, VGet(scale, scale, scale));
+}
+
+//*---------------------------------------------------------------------------------------
+//*【?】取り付けを解除し、ResourceManagerから受け取った複製モデルを返す
+//*
+//* [引数]
+//* なし
+//*
+//* [返値]
+//* なし
+//*----------------------------------------------------------------------------------------
+void PlayerObject::ReleaseModel()
+{
+	m_Animator.SetModelHandle(-1);
+	for (int handle : m_MotionHandles)
+	{
+		MV1DeleteModel(handle);
+	}
+	m_MotionHandles.clear();
+	if (m_ModelHandle >= 0)
+	{
+		MV1DeleteModel(m_ModelHandle);
+		m_ModelHandle = -1;
+	}
 }
 
 //*---------------------------------------------------------------------------------------
@@ -73,7 +160,12 @@ void PlayerObject::Init()
 //*----------------------------------------------------------------------------------------
 void PlayerObject::Update()
 {
-	bool wasGrounded = m_IsGrounded;
+	Stage* stage = Stage::Active();
+	if (stage == nullptr || m_DeltaTime <= 0.0f)
+	{
+		return;
+	}
+	const bool wasGrounded = m_IsGrounded;
 
 	// 移動入力
 	VECTOR input = VGet(0.0f, 0.0f, 0.0f);
@@ -170,7 +262,8 @@ void PlayerObject::Update()
 	bool space = CheckHitKey(KEY_INPUT_SPACE) != 0;
 
 	// Spaceを押した瞬間、かつ前回地面にいた場合だけジャンプ。
-	if (space && !m_OldSpace && wasGrounded)
+	const bool jumped = space && !m_OldSpace && wasGrounded;
+	if (jumped)
 	{
 		m_Velocity.y = JUMP_POWER;
 	}
@@ -181,12 +274,6 @@ void PlayerObject::Update()
 	//mTransform.position = VAdd(mTransform.position, m_Velocity);
 
 	m_IsGrounded = false;
-	Stage* stage = Stage::Active();
-
-	if (stage == nullptr || m_DeltaTime <= 0.0f)
-	{
-		return;
-	}
 
 	// SlimeModelの値を60fps基準で秒単位へ換算した仮値
 
@@ -256,6 +343,45 @@ void PlayerObject::Update()
 
 	// 押し戻し後の座標を、本体へ反映する
 	mTransform.position = position;
+	UpdateAnimation(wasGrounded, jumped);
+}
+
+//*---------------------------------------------------------------------------------------
+//*【?】接地状態と実際の移動速度から、モデルの向きと再生する動きを決める
+//*
+//* [引数]
+//* wasGrounded : 移動前に接地していたか
+//* jumped      : 今回の更新でジャンプ入力を受け付けたか
+//*
+//* [返値]
+//* なし
+//*----------------------------------------------------------------------------------------
+void PlayerObject::UpdateAnimation(bool wasGrounded, bool jumped)
+{
+	if (m_ModelHandle < 0)
+	{
+		return;
+	}
+	const VECTOR horizontal = VGet(m_Velocity.x, 0.0f, m_Velocity.z);
+	const bool moving = VSquareSize(horizontal) > RUN_SPEED_THRESHOLD * RUN_SPEED_THRESHOLD;
+	if (moving)
+	{
+		SetDirection(VNorm(horizontal));
+	}
+
+	const char* nextMotion = moving ? RUN : IDLE;
+	if (!m_IsGrounded)
+	{
+		const bool takingOff = m_Animator.IsCurrentClip(JUMP_UP) && !m_Animator.IsFinished();
+		nextMotion = (jumped || takingOff) ? JUMP_UP : JUMP_LOOP;
+	}
+	else if (!wasGrounded || (!moving && m_Animator.IsCurrentClip(JUMP_DOWN) && !m_Animator.IsFinished()))
+	{
+		nextMotion = JUMP_DOWN;
+	}
+
+	m_Animator.CrossFade(nextMotion, MOTION_BLEND_SECONDS);
+	m_Animator.Update(m_DeltaTime);
 }
 
 //*---------------------------------------------------------------------------------------
@@ -266,14 +392,19 @@ void PlayerObject::Update()
 //*----------------------------------------------------------------------------------------
 void PlayerObject::Draw()
 {
-	VECTOR crntPos = mTransform.position;
+	if (m_ModelHandle >= 0)
+	{
+		// 素材は -Z 向き。モデルの足元を物理判定の底に合わせる。
+		const float yaw = std::atan2(-mTransform.direction.x, -mTransform.direction.z);
+		MV1SetRotationXYZ(m_ModelHandle, VGet(0.0f, yaw, 0.0f));
+		MV1SetPosition(m_ModelHandle, GetFootPosition());
+		MV1DrawModel(m_ModelHandle);
+		return;
+	}
 
-	VECTOR pos1 = crntPos;
-	VECTOR pos2 = pos1;
-	pos2.y += BODY_HEIGHT;	// 高さ
-	
-	// プレイヤーを仮でカプセルで描画
-	DrawCapsule3D(pos1, pos2, BODY_RADIUS, 32, GetColor(255, 64, 64), GetColor(255, 255, 255), true);
+	const VECTOR bottom = mTransform.position;
+	const VECTOR top = VAdd(bottom, VGet(0.0f, BODY_HEIGHT, 0.0f));
+	DrawCapsule3D(bottom, top, BODY_RADIUS, 32, GetColor(255, 64, 64), GetColor(255, 255, 255), true);
 }
 
 
@@ -285,14 +416,7 @@ void PlayerObject::Draw()
 //*----------------------------------------------------------------------------------------
 void PlayerObject::DrawShadow()
 {
-	VECTOR crntPos = mTransform.position;
-
-	VECTOR pos1 = crntPos;
-	VECTOR pos2 = pos1;
-	pos2.y += BODY_HEIGHT;	// 高さ
-	
-	// プレイヤーを仮でカプセルで描画
-	DrawCapsule3D(pos1, pos2, BODY_RADIUS, 32, GetColor(255, 64, 64), GetColor(255, 255, 255), true);
+	Draw();
 }
 
 

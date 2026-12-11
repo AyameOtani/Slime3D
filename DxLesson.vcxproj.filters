@@ -183,6 +183,9 @@
     <ClCompile Include="External\Imgui\imgui_widgets.cpp">
       <Filter>外部ライブラリ\ImGui</Filter>
     </ClCompile>
+    <ClCompile Include="Source\Animation\Animator.cpp">
+      <Filter>ソース ファイル</Filter>
+    </ClCompile>
     <ClCompile Include="Source\PlayerObject.cpp">
       <Filter>ソース ファイル\Player</Filter>
     </ClCompile>
@@ -324,6 +327,9 @@
       <Filter>ヘッダー ファイル\Scene</Filter>
     </ClInclude>
     <ClInclude Include="Source\TimeManager.h">
+      <Filter>ヘッダー ファイル</Filter>
+    </ClInclude>
+    <ClInclude Include="Source\Animation\Animator.h">
       <Filter>ヘッダー ファイル</Filter>
     </ClInclude>
     <ClInclude Include="Source\PlayerObject.h">
