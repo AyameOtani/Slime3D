@@ -30,6 +30,12 @@ public:
 	// 終了処理
 	virtual void Finalize() override;
 
+	// カメラシェイクの要求をする
+	void RequestCameraShake(float duration, const VECTOR& strength) override
+	{
+		m_Camera.StartShake(duration, strength);
+	}
+
 private:
 	void InitializeItems(const char* modelPath);
 	void ClearItems();

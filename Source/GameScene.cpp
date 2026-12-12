@@ -11,6 +11,10 @@
 
 using namespace Game;
 
+namespace
+{
+    constexpr VECTOR VACUUM_SHAKE_STRENGTH = { 0.015f, 0.02f, 0.015f };    // 吸引時に継続的にカメラを揺らす際の強さ
+}
 
 // ============================================
 // 地面や壁など、ステージを構成する箱を描画する
@@ -275,9 +279,8 @@ void GameScene::Update()
     // --------------------------------------------
     // カメラの位置と向きを決める
     // --------------------------------------------
-    m_Camera.Update(m_pPlayer->GetPosition());
-
-    float deltaTime = Master::mpGameManager->GetTimeManager()->get_DeltaTime();
+    const float deltaTime = Master::mpGameManager->GetTimeManager()->get_DeltaTime();
+    m_Camera.Update(m_pPlayer->GetPosition(), deltaTime);
     VECTOR cameraForward = m_Camera.GetLookForward();   // カメラの向き
 
     auto* slimes = Master::mpGameManager->GetSlimeManager();
@@ -300,6 +303,10 @@ void GameScene::Update()
     const bool wide = m_ActiveItem == Item::Type::WideNozzle;
     const float effectScale = wide ? Item::WIDE_EFFECT_SCALE : 1.0f;
     auto suction = m_pPlayer->GetVacuumTool().Update(omni, effectScale);
+
+    // 対象の有無やノズルの遮蔽に関係なく、掃除機の作動中は揺らす
+    m_Camera.SetContinuousShake(suction.active, VACUUM_SHAKE_STRENGTH);
+
     if (wide)
     {
         suction.cosHalfAngleSq = Item::WIDE_HALF_ANGLE_COS * Item::WIDE_HALF_ANGLE_COS;

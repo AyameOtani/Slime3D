@@ -42,6 +42,9 @@ Camera::Camera()
 void Camera::Initialize(
     const VECTOR& playerPosition)
 {
+    m_Shaker = {};
+    m_ContinuousShaker = {};
+
     // カメラアングルデータのセットアップ
     SetupCameraAngleSettingData();
 
@@ -67,15 +70,69 @@ void Camera::Initialize(
 }
 
 //*---------------------------------------------------------------------------------------
+//*【?】カメラシェイクを開始する
+//*
+//* [引数]
+//* duration : 持続時間（秒）。0以下で停止
+//* strength : ワールド座標の各軸に対する揺れの強さ
+//*
+//* [返値] なし
+//*----------------------------------------------------------------------------------------
+void Camera::StartShake(float duration, const VECTOR& strength)
+{
+    m_Shaker = {};
+    if (!std::isfinite(duration) || duration <= 0.0f ||
+        !std::isfinite(strength.x) || !std::isfinite(strength.y) || !std::isfinite(strength.z))
+    {
+        return;
+    }
+
+    m_Shaker.Start(duration, strength);
+}
+
+//*---------------------------------------------------------------------------------------
+//*【?】発射や分裂による一時的な揺れとは別に、継続的な揺れを設定する
+//*
+//* [引数]
+//* active   : true で継続、false で停止
+//* strength : ワールド座標の各軸に対する揺れの強さ
+//*
+//* [返値] なし
+//*----------------------------------------------------------------------------------------
+void Camera::SetContinuousShake(bool active, const VECTOR& strength)
+{
+    const bool enabled = active &&
+        // 不正の値でないか
+        std::isfinite(strength.x) && std::isfinite(strength.y) && std::isfinite(strength.z);
+
+    // 
+    const bool changed = m_ContinuousShaker.SetContinuous(enabled, strength);
+
+    // 固定視点は追従位置の再反映がないため、開始・停止したフレームに反映する
+    if (changed && m_ControlMode == CONTROL_MODE::FIXED)
+    {
+        Apply();
+    }
+}
+
+//*---------------------------------------------------------------------------------------
 //*【?】更新処理
 //*
 //* [引数] 
 //* playerPosition : プレイヤーの位置
+//* deltaTime      : 前フレームからの経過時間（秒）
 //* 
 //* [返値] なし
 //*----------------------------------------------------------------------------------------
-void Camera::Update( const VECTOR& playerPosition)
+void Camera::Update(const VECTOR& playerPosition, float deltaTime)
 {
+    // TPSで追従位置を再反映しても、揺れの更新は1フレームに1回だけ行う
+    if (deltaTime > 0.0f && std::isfinite(deltaTime))
+    {
+        m_Shaker.Update(deltaTime);
+        m_ContinuousShaker.Update(deltaTime);
+    }
+
     float mouseDeltaX = 0.0f;
     float mouseDeltaY = 0.0f;
 
@@ -86,6 +143,7 @@ void Camera::Update( const VECTOR& playerPosition)
     if (isKeyF1)
     {
         SetMouseDispFlag(TRUE);
+        Apply();
         return;
     }
     else
@@ -342,8 +400,10 @@ void Camera::Apply() const
     // カメラのクリッピング距離を設定する
     SetCameraNearFar(m_CameraNear, m_CameraFar);
 
-	// カメラの位置と注視点を設定する
-    SetCameraPositionAndTarget_UpVecY( mPosition, mTarget );
+    // 操作用の座標と視線の向きを保ち、描画時だけ位置と注視点を同じ量だけずらす
+    const VECTOR position = m_ContinuousShaker.Apply(m_Shaker.Apply(mPosition));
+    const VECTOR target = m_ContinuousShaker.Apply(m_Shaker.Apply(mTarget));
+    SetCameraPositionAndTarget_UpVecY(position, target);
 }
 
 void Camera::SetFollowRate( float rate)

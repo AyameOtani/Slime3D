@@ -452,6 +452,12 @@ void SlimeManager::ProcessSplits()
             {
                 SplitPair(*request.target, *targetSibling);
             }
+
+            // 分裂時のカメラシェイク
+            Master::mpGameManager->GetSceneManager()
+                ->GetCurrentScene()
+                ->RequestCameraShake(0.25f, VGet(0.2f, 0.3f, 0.1f));
+
             continue;
         }
 

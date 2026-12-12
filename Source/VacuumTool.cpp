@@ -1,6 +1,7 @@
 ﻿#include "VacuumTool.h"
 #include "SlimeManager.h"
 #include "Master.h"
+#include "Scene.h"
 #include <cmath>
 
 namespace
@@ -10,6 +11,8 @@ namespace
 	constexpr unsigned int END_SUCTION_TRIGGER = 0;
 	constexpr float LAUNCH_EFFECT_SCALE = 1.0f;
 	constexpr float LAUNCH_EFFECT_SPEED = 1.5f;
+	constexpr float LAUNCH_CAMERA_SHAKE_DURATION = 0.3f;
+	constexpr VECTOR LAUNCH_CAMERA_SHAKE_STRENGTH = { 0.1f, 0.2f, 0.1f };
 }
 
 //*---------------------------------------------------------------------------------------
@@ -253,6 +256,13 @@ void VacuumTool::PlayLaunchEffect(const Game::SuctionInput& input)
 	effects->SetRotationEffect3D(handle, VGet(pitch, yaw, 0.0f));
 	effects->SetScaleEffect3D(handle, LAUNCH_EFFECT_SCALE, LAUNCH_EFFECT_SCALE, LAUNCH_EFFECT_SCALE);
 	effects->SetSpeedEffect3D(handle, LAUNCH_EFFECT_SPEED);
+
+	//
+	// 発射時、カメラシェイクを行う
+	//
+	Master::mpGameManager->GetSceneManager()
+		->GetCurrentScene()
+		->RequestCameraShake(LAUNCH_CAMERA_SHAKE_DURATION, LAUNCH_CAMERA_SHAKE_STRENGTH);
 }
 
 //*---------------------------------------------------------------------------------------

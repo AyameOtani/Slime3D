@@ -1,4 +1,5 @@
 #pragma once
+#include"DxLib.h"
 //クラスの前方宣言
 class ObjectManager;
 
@@ -29,6 +30,9 @@ public:
 	// オブジェクトマネージャーの取得
 	// ここでシーンのを取得出来るようにした。
 	ObjectManager* GetObjectManager() { return mpObjectManager; }
+
+	// カメラシェイクの要求をする
+	virtual void RequestCameraShake(float duration, const VECTOR& strength) {};
 
 private:
 	ObjectManager* mpObjectManager;    // オブジェクト管理クラスのポインタ

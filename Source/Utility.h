@@ -282,6 +282,98 @@ namespace Helper
         }
     };
 
+
+    //-----------------------------------------
+    /*       3Dベクトル用シェイカー    */
+    //-----------------------------------------
+    struct VEC3_Shaker
+    {
+        float _shakeTimer;               // 継続時間
+        float _shakeDuration;           // 継続時間
+        VECTOR _shaleStrength;   // 揺れの強さ
+        VECTOR _shakeOffset;     // シェイクによる揺れベクトル
+        bool _isContinuous = false; // 一定の強さで揺らし続ける
+
+        VEC3_Shaker() :
+            _shakeTimer(0.0f),
+            _shakeDuration(0.0f),
+            _shaleStrength(DxLib_Math::VEC_AllZero()),
+            _shakeOffset(DxLib_Math::VEC_AllZero())
+        {
+        };
+
+        /// <summary>
+        /// シェイク開始
+        /// </summary>
+        /// <param name="duration">シェイクの持続時間</param>
+        /// <param name="strength">シェイクの強さ</param>
+        void Start(float duration, const VECTOR& strength)
+        {
+            _isContinuous = false;
+            _shakeDuration = duration;
+            _shaleStrength = strength;
+            _shakeTimer = 0.0f;
+        }
+
+        // 継続的な揺れを開始・停止したときだけ true を返す
+        bool SetContinuous(bool active, const VECTOR& strength)
+        {
+            if (active)
+            {
+                _shaleStrength = strength;
+            }
+            if (_isContinuous == active)
+            {
+                return false;
+            }
+
+            // 切り替えたフレームに最初の揺れ、または停止時のゼロを反映する
+            _isContinuous = active;
+            _shakeTimer = 0.0f;
+            _shakeDuration = 0.0f;
+            Update(0.0f);
+            return true;
+        }
+
+        /// <summary>
+        /// 更新
+        /// </summary>
+        /// <param name="_deltaTime">デルタタイム</param>
+        void Update(float _deltaTime)
+        {
+            if (_isContinuous || _shakeTimer < _shakeDuration)
+            {
+                float easeOut = 1.0f;
+                if (!_isContinuous)
+                {
+                    const float t = _shakeTimer / _shakeDuration;
+                    easeOut = 1.0f - Easing::EaseOutSin(t);
+                    _shakeTimer += _deltaTime;
+                }
+
+                // 新しい揺れオフセットを生成
+                _shakeOffset.x = (Math::RandRange(-1.0f, 1.0f) * _shaleStrength.x) * easeOut;
+                _shakeOffset.y = (Math::RandRange(-1.0f, 1.0f) * _shaleStrength.y) * easeOut;
+                _shakeOffset.z = (Math::RandRange(-1.0f, 1.0f) * _shaleStrength.z) * easeOut;
+            }
+            // 終了
+            else
+            {
+                _shakeOffset = DxLib_Math::VEC_AllZero();
+                _shakeDuration = 0.0f;
+                _shakeTimer = 0.0f;
+            }
+        }
+
+        // シェイクしたベクトルと引数のベクトルを足して返す
+        VECTOR Apply(const VECTOR& originalPos)const
+        {
+            return VAdd(originalPos, _shakeOffset);
+        }
+    };
+
+
+
     //-----------------------------------------
     /*       文字列の変換    */
     //-----------------------------------------

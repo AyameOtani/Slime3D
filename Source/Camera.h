@@ -48,7 +48,9 @@ public:
     Camera();
  
     void Initialize( const VECTOR& playerPosition);     // 最初の準備    
-    void Update( const VECTOR& playerPosition);         // 毎フレーム更新
+    void Update(const VECTOR& playerPosition, float deltaTime);     // 毎フレーム更新
+    void StartShake(float duration, const VECTOR& strength);        // 持続時間（秒）と各軸の強さを指定して揺らす
+    void SetContinuousShake(bool active, const VECTOR& strength);   // 継続的な揺れを設定する（activeがtrueの間は揺れる）
     void Apply() const;                                 // カメラ設定をDxLibへ反映    
     void RefreshFollowPosition(const VECTOR& playerPosition) ;      // カメラの位置を更新
     void SetFollowRate( float rate );                               // 追従速度変更    
@@ -89,7 +91,8 @@ private:
     float mFollowRate;  // 追従速度    
     VECTOR mPosition;   // 実際のカメラ位置   
     VECTOR mTarget;     // カメラが見る位置
-
+    Helper::VEC3_Shaker m_Shaker;   // 描画時に位置と注視点に加える揺れ
+    Helper::VEC3_Shaker m_ContinuousShaker; // 継続的な揺れ
 	float m_CameraFovRad;         // カメラの視野角 ラジアンで保持
 	float m_CameraNear;           // カメラの近くの距離
 	float m_CameraFar;            // カメラの遠くの距離
