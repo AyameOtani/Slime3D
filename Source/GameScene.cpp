@@ -207,7 +207,9 @@ void GameScene::Initialize()
     boxes = m_Stage.GetBoxes();
 
 
-    m_pCountdown = new GameUI_Countdown();
+    m_pCountdown = new GameUI_Countdown(GameUI_Countdown::DEFAULT_MAX_TIME_SECONDS);
+    m_pCountdown->Init(); // 残り時間をセットする
+
     m_pMiniMap = new GameUI_MiniMap(m_MiniMapSlimePositions, m_MiniMapItemPositions);
    
 
