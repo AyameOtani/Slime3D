@@ -714,13 +714,7 @@ bool SlimeObject::CanPull(const Game::SuctionInput& suction) const
 		return false;
 	}
 	const Stage* stage = Stage::Active();
-	if (!stage || stage->BlocksSegment(suction.nozzle, position))
-	{
-		return false;
-	}
-	// ƒmƒYƒ‹‚©‚çŒ©‚¦‚é’á‚¢ŒÂ‘Ì‚Å‚àA…•½‚Éˆø‚­Œo˜H‚É’i·‚ª‚ ‚ê‚Î‹z‚í‚È‚¢B
-	const VECTOR arrival = VGet(suction.nozzle.x, position.y, suction.nozzle.z);
-	return position.y == suction.nozzle.y || !stage->BlocksSegment(position, arrival);
+	return stage && !stage->BlocksSegment(suction.nozzle, position);
 }
 
 //*---------------------------------------------------------------------------------------
@@ -895,8 +889,7 @@ bool SlimeObject::UpdateVacuum(const Game::SuctionInput& suction, float dt)
 	m_Runtime.state = SlimeState::Sucked;
 	m_Runtime.isGrounded = false;
 	m_HasPaintPoint = false;
-	VECTOR toNozzle = VSub(suction.nozzle, GetPosition());
-	toNozzle.y = 0.0f;
+	const VECTOR toNozzle = VSub(suction.nozzle, GetPosition());
 	const float distance = VSize(toNozzle);
 	const float speed = suction.settings.pullSpeed;
 	const float arrival = isFinalPhase ? VacuumTool::CAPTURE_RADIUS : m_Runtime.radius;

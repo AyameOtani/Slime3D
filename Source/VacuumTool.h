@@ -10,8 +10,8 @@ public:
 	static constexpr float CAPTURE_RADIUS = 0.55f;
 	static constexpr float LAUNCH_SPEED = 36.0f;
 
-	Game::SuctionInput Update(const VECTOR& playerPosition, const VECTOR& aimDirection,
-		bool omnidirectional = false, float effectScale = 1.0f);
+	void SetModelHandle(int modelHandle);
+	Game::SuctionInput Update(bool omnidirectional = false, float effectScale = 1.0f);
 	void Stop();
 	const Game::SuctionSettings& GetSuctionSettings() const { return m_SuctionSettings; }
 	bool SetSuctionSettings(const Game::SuctionSettings& settings);
@@ -25,7 +25,8 @@ private:
 	void UpdateEffect(const Game::SuctionInput& input, float effectScale);
 
 	Game::SuctionSettings m_SuctionSettings{};
-	VECTOR m_HorizontalForward = VGet(0, 0, 1);
+	int m_ModelHandle = -1; // モデルの所有者はPlayerObject
+	int m_MuzzleFrameIndex = -1;
 	int m_EffectHandle = -1;
 	bool m_WasSucking = false;
 	bool m_RightWasDown = false;

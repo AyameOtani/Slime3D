@@ -306,9 +306,7 @@ void SlimeManager::SetSuction(const Game::SuctionInput& suction)
         {
             continue;
         }
-        VECTOR toSlime = VSub(slime->GetPosition(), suction.nozzle);
-        toSlime.y = 0.0f;
-        const float d2 = VSquareSize(toSlime);
+        const float d2 = VSquareSize(VSub(slime->GetPosition(), suction.nozzle));
         if (d2 < best && slime->CanPull(m_Suction))
         {
             best = d2;

@@ -15,6 +15,19 @@ namespace
 	constexpr float JUMP_POWER						= 10.0f;
 	// PlayerModel.mv1 の直立時の高さ。ゲーム内では従来のカプセルの全高に合わせる。
 	constexpr float PLAYER_MODEL_HEIGHT = 160.69f;
+	constexpr char RIGHT_HAND_FRAME[] = "mixamorig6:RightHand";
+	constexpr float VACUUM_MODEL_SCALE = 65.0f;	// 存在感があるよう、結構でかめに
+	// 掃除機の前方(+X)を手の指先方向(+Y)、上方(+Y)を親指側(+X)に合わせる。原点はグリップ。
+	constexpr MATRIX VACUUM_AXES_TO_HAND = {{
+		{ 0.0f, VACUUM_MODEL_SCALE, 0.0f, 0.0f },
+		{ VACUUM_MODEL_SCALE, 0.0f, 0.0f, 0.0f },
+		{ 0.0f, 0.0f, -VACUUM_MODEL_SCALE, 0.0f },
+		{ 0.0f, 0.0f, 0.0f, 1.0f }
+	}};
+	// 待機時の指先は約18.5度上向き。グリップを軸にノズルを下げて正面に合わせる。
+	constexpr float VACUUM_PITCH_DEGREES = -18.5f;
+	const MATRIX VACUUM_GRIP_TO_HAND = MMult(MGetRotZ(DegToRad(VACUUM_PITCH_DEGREES)), VACUUM_AXES_TO_HAND);
+
 	constexpr float RUN_SPEED_THRESHOLD = 0.25f;
 	constexpr float MOTION_BLEND_SECONDS = 0.12f;
 	constexpr char IDLE[] = "Idle";
@@ -83,7 +96,7 @@ void PlayerObject::OnPaintShotHit(Game::PAINT_COLOR /*color*/)
 }
 
 //*---------------------------------------------------------------------------------------
-//*【?】モデルと5つの動きを準備し、待機姿勢で開始する
+//*【?】プレイヤーのモデルと動作を読み込み、右手に装着する掃除機を準備する
 //*
 //* [引数]
 //* なし
@@ -95,13 +108,17 @@ void PlayerObject::Init()
 {
 	ReleaseModel();
 	auto* resources = Master::mpGameManager->GetResourceManager();
+
+	// プレイヤーモデルの読み込み
 	m_ModelHandle = resources->LoadModel("Resource/Player/MV1/PlayerModel.mv1");
 	if (m_ModelHandle < 0)
 	{
 		LogFileAdd("PlayerModel.mv1 の読み込みに失敗しました。");
 		return;
 	}
+	// アニメーターに設定
 	m_Animator.SetModelHandle(m_ModelHandle);
+	// アニメーションの読み込み
 	for (const auto& motion : PLAYER_MOTIONS)
 	{
 		const std::string path = std::string("Resource/Player/MV1/ANIM_") + motion.name + ".mv1";
@@ -126,6 +143,23 @@ void PlayerObject::Init()
 	}
 	const float scale = (BODY_HEIGHT + 2.0f * BODY_RADIUS) / PLAYER_MODEL_HEIGHT;
 	MV1SetScale(m_ModelHandle, VGet(scale, scale, scale));
+
+	// 右手のフレーム番号を探す
+	m_RightHandFrameIndex = MV1SearchFrame(m_ModelHandle, RIGHT_HAND_FRAME);
+	if (m_RightHandFrameIndex < 0)
+	{
+		LogFileAdd("PlayerModel.mv1 に右手フレームが見つかりませんでした。");
+	}
+	else
+	{
+		m_VacuumModelHandle = resources->LoadModel("Resource/Player/MV1/VacuumTool.mv1");
+		if (m_VacuumModelHandle < 0)
+		{
+			LogFileAdd("VacuumTool.mv1 の読み込みに失敗しました。");
+		}
+	}
+	m_VacuumTool.SetModelHandle(m_VacuumModelHandle);
+	UpdateModelPose();
 }
 
 //*---------------------------------------------------------------------------------------
@@ -140,11 +174,18 @@ void PlayerObject::Init()
 void PlayerObject::ReleaseModel()
 {
 	m_Animator.SetModelHandle(-1);
+	m_VacuumTool.SetModelHandle(-1);
 	for (int handle : m_MotionHandles)
 	{
 		MV1DeleteModel(handle);
 	}
 	m_MotionHandles.clear();
+	m_RightHandFrameIndex = -1;
+	if (m_VacuumModelHandle >= 0)
+	{
+		MV1DeleteModel(m_VacuumModelHandle);
+		m_VacuumModelHandle = -1;
+	}
 	if (m_ModelHandle >= 0)
 	{
 		MV1DeleteModel(m_ModelHandle);
@@ -344,6 +385,7 @@ void PlayerObject::Update()
 	// 押し戻し後の座標を、本体へ反映する
 	mTransform.position = position;
 	UpdateAnimation(wasGrounded, jumped);
+	UpdateModelPose();
 }
 
 //*---------------------------------------------------------------------------------------
@@ -385,7 +427,31 @@ void PlayerObject::UpdateAnimation(bool wasGrounded, bool jumped)
 }
 
 //*---------------------------------------------------------------------------------------
-//*【?】描画処理
+//*【?】吸引判定と描画が同じ姿勢を使えるよう、移動・アニメーション後にモデルを配置する
+//*
+//* [引数]なし
+//* [返値]なし
+//*----------------------------------------------------------------------------------------
+void PlayerObject::UpdateModelPose()
+{
+	if (m_ModelHandle < 0)
+	{
+		return;
+	}
+	// 素材は -Z 向き。モデルの足元を物理判定の底に合わせる。
+	const float yaw = std::atan2(-mTransform.direction.x, -mTransform.direction.z);
+	MV1SetRotationXYZ(m_ModelHandle, VGet(0.0f, yaw, 0.0f));
+	MV1SetPosition(m_ModelHandle, GetFootPosition());
+
+	if (m_VacuumModelHandle >= 0)
+	{
+		const MATRIX handWorld = MV1GetFrameLocalWorldMatrix(m_ModelHandle, m_RightHandFrameIndex);
+		MV1SetMatrix(m_VacuumModelHandle, MMult(VACUUM_GRIP_TO_HAND, handWorld));
+	}
+}
+
+//*---------------------------------------------------------------------------------------
+//*【?】プレイヤーと、現在の右手の姿勢に合わせた掃除機を描画する
 //*
 //* [引数]なし
 //* [返値]なし
@@ -394,17 +460,20 @@ void PlayerObject::Draw()
 {
 	if (m_ModelHandle >= 0)
 	{
-		// 素材は -Z 向き。モデルの足元を物理判定の底に合わせる。
-		const float yaw = std::atan2(-mTransform.direction.x, -mTransform.direction.z);
-		MV1SetRotationXYZ(m_ModelHandle, VGet(0.0f, yaw, 0.0f));
-		MV1SetPosition(m_ModelHandle, GetFootPosition());
+		// プレイヤーモデルの描画
 		MV1DrawModel(m_ModelHandle);
+
+		// 捕獲ツールの描画
+		if (m_VacuumModelHandle >= 0)
+		{
+			MV1DrawModel(m_VacuumModelHandle);
+		}
 		return;
 	}
 
 	const VECTOR bottom = mTransform.position;
 	const VECTOR top = VAdd(bottom, VGet(0.0f, BODY_HEIGHT, 0.0f));
-	DrawCapsule3D(bottom, top, BODY_RADIUS, 32, GetColor(255, 64, 64), GetColor(255, 255, 255), true);
+	//DrawCapsule3D(bottom, top, BODY_RADIUS, 32, GetColor(255, 64, 64), GetColor(255, 255, 255), true);
 }
 
 

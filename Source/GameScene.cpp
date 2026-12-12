@@ -149,9 +149,9 @@ void GameScene::Initialize()
     // プレイヤーのセットアップ
     // ============================================
     m_pPlayer = new PlayerObject();
+    m_pPlayer->SetPosition(VGet(0.0f, 10.0f, 0.0f));
     m_pPlayer->Init();
     m_pPlayer->SetIsWriteShadow(true);  // シャドウ書き込みON
-    m_pPlayer->SetPosition(VGet(0.0f, 10.0f, 0.0f));
 
     // ============================================
     // カメラのセットアップ  山本
@@ -299,7 +299,7 @@ void GameScene::Update()
     const bool omni = m_ActiveItem == Item::Type::OmniVacuum;
     const bool wide = m_ActiveItem == Item::Type::WideNozzle;
     const float effectScale = wide ? Item::WIDE_EFFECT_SCALE : 1.0f;
-    auto suction = m_pPlayer->GetVacuumTool().Update(m_pPlayer->GetPosition(), cameraForward, omni, effectScale);
+    auto suction = m_pPlayer->GetVacuumTool().Update(omni, effectScale);
     if (wide)
     {
         suction.cosHalfAngleSq = Item::WIDE_HALF_ANGLE_COS * Item::WIDE_HALF_ANGLE_COS;

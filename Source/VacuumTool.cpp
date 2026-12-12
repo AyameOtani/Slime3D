@@ -5,44 +5,60 @@
 
 namespace
 {
-	constexpr float GRIP_HEIGHT = 0.5f;
-	constexpr float NOZZLE_LENGTH = 0.6f;
+	constexpr char MUZZLE_FRAME[] = "Muzzle";
 	constexpr float LAUNCH_GUIDE_LENGTH = 12.0f; // ワールド座標での表示長
 	constexpr unsigned int END_SUCTION_TRIGGER = 0;
 }
 
 //*---------------------------------------------------------------------------------------
-//*【?】照準の水平成分からノズルの姿勢と吸引・射出の入力を求める
+//*【?】吸引口のフレーム番号をモデルの変更時に取得する
+//*
+//* [引数] modelHandle : プレイヤーが所有する掃除機モデル。解除時は -1
+//* [返値] なし
+//*----------------------------------------------------------------------------------------
+void VacuumTool::SetModelHandle(int modelHandle)
+{
+	m_ModelHandle = modelHandle;
+	m_MuzzleFrameIndex = modelHandle >= 0 ? MV1SearchFrame(modelHandle, MUZZLE_FRAME) : -1;
+	if (modelHandle >= 0 && m_MuzzleFrameIndex < 0)
+	{
+		LogFileAdd("VacuumTool.mv1 に Muzzle フレームが見つかりませんでした。");
+	}
+}
+
+//*---------------------------------------------------------------------------------------
+//*【?】吸引口の位置とツールの向きから、そのフレームの吸引・射出入力を求める
 //*
 //* [引数]
-//* playerPosition : プレイヤーのワールド座標
-//* aimDirection : 照準の方向
 //* omnidirectional : アイテムによる自動の全周吸引を行うか
 //* effectScale : 前方吸引エフェクトの表示倍率（通常は1）
 //*
 //* [返値]
 //* このフレームの吸引・射出入力とノズルの姿勢
 //*----------------------------------------------------------------------------------------
-Game::SuctionInput VacuumTool::Update(const VECTOR& playerPosition, const VECTOR& aimDirection,
-	bool omnidirectional, float effectScale)
+Game::SuctionInput VacuumTool::Update(bool omnidirectional, float effectScale)
 {
 	Game::SuctionInput input{};
 	input.settings = m_SuctionSettings;
-	const VECTOR horizontalAim = VGet(aimDirection.x, 0.0f, aimDirection.z);
-	const bool validAim = VSquareSize(horizontalAim) > 0.000001f;
-	if (validAim)
+	const bool hasMuzzle = m_MuzzleFrameIndex >= 0;
+	if (hasMuzzle)
 	{
-		m_HorizontalForward = VNorm(horizontalAim);
+		const MATRIX toolWorld = MV1GetMatrix(m_ModelHandle);
+		input.grip = VTransform(VGet(0, 0, 0), toolWorld);
+		input.nozzle = MV1GetFramePosition(m_ModelHandle, m_MuzzleFrameIndex);
+		// モデルの +X が筒の前方。方向ベクトルからモデルの拡大率を除く。
+		input.forward = VNorm(VTransformSR(VGet(1, 0, 0), toolWorld));
+		if (!omnidirectional)
+		{
+			input.up = VNorm(VTransformSR(VGet(0, 1, 0), toolWorld));
+		}
 	}
-	input.forward = m_HorizontalForward;
-	input.grip = VAdd(playerPosition, VGet(0, GRIP_HEIGHT, 0));
-	input.nozzle = VAdd(input.grip, VScale(input.forward, NOZZLE_LENGTH));
 
 	const int buttons = GetMouseInput();
 	const bool rightDown = (buttons & MOUSE_INPUT_RIGHT) != 0;
-	const bool canOperate = validAim && GetWindowActiveFlag() != FALSE;
+	const bool canOperate = hasMuzzle && GetWindowActiveFlag() != FALSE;
 	input.omnidirectional = omnidirectional;
-	input.active = omnidirectional || (canOperate && (buttons & MOUSE_INPUT_LEFT) != 0);
+	input.active = (omnidirectional && hasMuzzle) || (canOperate && (buttons & MOUSE_INPUT_LEFT) != 0);
 	input.firePressed = canOperate && rightDown && !m_RightWasDown;
 	if (input.firePressed)
 	{
@@ -80,7 +96,7 @@ bool VacuumTool::SetSuctionSettings(const Game::SuctionSettings& settings)
 }
 
 //*---------------------------------------------------------------------------------------
-//*【?】引き寄せ中・保持中のスライムの射出方向を水平線で示す
+//*【?】引き寄せ中・保持中のスライムの射出方向をガイド線で示す
 //*
 //* [引数]
 //* slimes : 現在の吸引情報とノズルの対象を管理するスライムマネージャー
@@ -125,14 +141,15 @@ void VacuumTool::DrawLaunchGuide(const SlimeManager& slimes)
 bool VacuumTool::IsInRange(const Game::SuctionInput& input, const VECTOR& position,
 	float targetRadius, float extraDepth)
 {
-	VECTOR offset = VSub(position, input.nozzle);
+	const VECTOR offset = VSub(position, input.nozzle);
+	const float height = VDot(offset, input.up);
 	const float halfHeight = input.settings.halfHeight + targetRadius;
-	if (!input.active || offset.y < -halfHeight - extraDepth || offset.y > halfHeight)
+	if (!input.active || height < -halfHeight - extraDepth || height > halfHeight)
 	{
 		return false;
 	}
-	offset.y = 0.0f;
-	const float distanceSq = VSquareSize(offset);
+	const VECTOR planarOffset = VSub(offset, VScale(input.up, height));
+	const float distanceSq = VSquareSize(planarOffset);
 	if (distanceSq > input.settings.range * input.settings.range)
 	{
 		return false;
@@ -141,7 +158,7 @@ bool VacuumTool::IsInRange(const Game::SuctionInput& input, const VECTOR& positi
 	{
 		return true;
 	}
-	const float front = VDot(offset, input.forward);
+	const float front = VDot(planarOffset, input.forward);
 	return front >= 0.0f && front * front >= distanceSq * input.cosHalfAngleSq;
 }
 
@@ -175,8 +192,9 @@ void VacuumTool::UpdateEffect(const Game::SuctionInput& input, float effectScale
 		{
 			const VECTOR& dir = input.forward;
 			const float yaw = std::atan2(dir.x, dir.z);
+			const float pitch = -std::atan2(dir.y, std::hypot(dir.x, dir.z));
 			effects->SetPosEffect3D(m_EffectHandle, input.nozzle);
-			effects->SetRotationEffect3D(m_EffectHandle, VGet(0.0f, yaw, 0.0f));
+			effects->SetRotationEffect3D(m_EffectHandle, VGet(pitch, yaw, 0.0f));
 			effects->SetScaleEffect3D(m_EffectHandle, VGet(effectScale, effectScale, effectScale));
 		}
 	}

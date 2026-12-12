@@ -67,15 +67,17 @@ namespace Game
 		bool active = false;
 		bool firePressed = false;
 		bool omnidirectional = false;
-		float cosHalfAngleSq = 0.25f;	// 通常の水平半角60度の余弦の二乗
+		float cosHalfAngleSq = 0.25f;	// 通常の扇形半角60度の余弦の二乗
 		SuctionSettings settings{};
-		VECTOR launchVelocity{};		// 射出ボタンを押した瞬間の水平速度
+		VECTOR launchVelocity{};		// 射出ボタンを押した瞬間の初速度
 
 		VECTOR nozzle					// ノズル先端のワールド座標
 			= VGet(0.0f, 0.0f, 0.0f);
 
-		VECTOR forward					// ノズルが向く水平な単位ベクトル
+		VECTOR forward					// ノズルが向く単位ベクトル
 			= VGet(0.0f, 0.0f, 0.0f);
+
+		VECTOR up = VGet(0, 1, 0);		// 吸引の扇形に垂直な単位ベクトル。全周吸引は鉛直上向き
 
 		VECTOR grip					// ノズルの付け根
 			= VGet(0.0f, 0.0f, 0.0f);

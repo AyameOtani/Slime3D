@@ -18,6 +18,8 @@ class PlayerObject :  public Object3D
 private:
 	Animator m_Animator;
 	int m_ModelHandle = -1;
+	int m_RightHandFrameIndex = -1;
+	int m_VacuumModelHandle = -1;
 	std::vector<int> m_MotionHandles; // ResourceManagerから取得した複製を所有する
 	VacuumTool m_VacuumTool;		// 吸引ツール
 	bool m_IsCameraRelativeMove;	// カメラの向きに合わせて、移動方向を変えるかどうかのフラグ
@@ -55,6 +57,7 @@ public:
 
 private:
 	void ReleaseModel();
+	void UpdateModelPose();
 	void UpdateAnimation(bool wasGrounded, bool jumped);
 	void ResolveCollision(const Game::BoxCollider& box);
 	VECTOR ClosestPoint(const VECTOR& p, const Game::BoxCollider& box);

@@ -1112,10 +1112,13 @@ void Stage::UpdatePaintSuction(const Game::SuctionInput& suction, float deltaTim
     if (suction.active && impl->paint.GetPaintCoverage().dirtyArea > 0.0)
     {
         const auto& settings = suction.settings;
-        const VECTOR lo = VSub(suction.nozzle,
-            VGet(settings.range, settings.halfHeight + settings.paintExtraDepth, settings.range));
-        const VECTOR hi = VAdd(suction.nozzle, VGet(settings.range, settings.halfHeight, settings.range));
-        impl->Query(0, lo, hi, [&](int id)
+        // 傾いた扇形の先端と、床に届く追加の厚みまで含めて候補を探す。
+        const VECTOR& up = suction.up;
+        const float depth = settings.halfHeight + settings.paintExtraDepth;
+        const float tilt = std::hypot(up.x, up.z);
+        const VECTOR extent = VGet(settings.range + depth * std::fabs(up.x),
+            settings.range * tilt + depth, settings.range + depth * std::fabs(up.z));
+        impl->Query(0, VSub(suction.nozzle, extent), VAdd(suction.nozzle, extent), [&](int id)
         {
             if (std::fabs(impl->triangles[id].normal.y) >= PAINTABLE_FLOOR_NORMAL_Y)
             {
