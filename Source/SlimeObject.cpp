@@ -846,6 +846,7 @@ bool SlimeObject::UpdateVacuum(const Game::SuctionInput& suction, float dt)
 			manager->ReleaseNozzle(this);
 			m_Runtime.state = SlimeState::Launched;
 			m_Runtime.velocity = suction.launchVelocity;
+			VacuumTool::PlayLaunchEffect(suction);
 			UpdateFlight(dt);
 		}
 		else

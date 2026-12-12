@@ -8,6 +8,8 @@ namespace
 	constexpr char MUZZLE_FRAME[] = "Muzzle";
 	constexpr float LAUNCH_GUIDE_LENGTH = 12.0f; // ワールド座標での表示長
 	constexpr unsigned int END_SUCTION_TRIGGER = 0;
+	constexpr float LAUNCH_EFFECT_SCALE = 1.0f;
+	constexpr float LAUNCH_EFFECT_SPEED = 1.5f;
 }
 
 //*---------------------------------------------------------------------------------------
@@ -223,6 +225,34 @@ void VacuumTool::Stop()
 	}
 	m_EffectHandle = -1;
 	m_WasSucking = false;
+}
+
+//*---------------------------------------------------------------------------------------
+//*【?】スライムを吐き出した瞬間のマズル位置で、射出方向に衝撃波を再生する
+//*
+//* [引数]
+//* input : 射出時のノズルの位置と向きを含む吸引情報
+//*
+//* [返値]
+//* なし
+//*----------------------------------------------------------------------------------------
+void VacuumTool::PlayLaunchEffect(const Game::SuctionInput& input)
+{
+	auto* effects = Master::mpEffectManager;
+	const int handle = effects->TryPlayEffect3D("Eject");
+	if (handle < 0)
+	{
+		return;
+	}
+
+	// 着地用リングの法線（素材の +Y 軸）をノズルの前方に合わせる。
+	const VECTOR& dir = input.forward;
+	const float yaw = std::atan2(dir.x, dir.z);
+	const float pitch = 0.0;
+	effects->SetPosEffect3D(handle, input.nozzle);
+	effects->SetRotationEffect3D(handle, VGet(pitch, yaw, 0.0f));
+	effects->SetScaleEffect3D(handle, LAUNCH_EFFECT_SCALE, LAUNCH_EFFECT_SCALE, LAUNCH_EFFECT_SCALE);
+	effects->SetSpeedEffect3D(handle, LAUNCH_EFFECT_SPEED);
 }
 
 //*---------------------------------------------------------------------------------------
