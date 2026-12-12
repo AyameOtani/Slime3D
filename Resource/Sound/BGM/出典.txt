@@ -1,0 +1,10 @@
+タイトルは２つほど用意しまいした。
+Title1    	とらハム
+Title2　	Hide
+Title3		gemini
+clear		やまなかこ
+Miss		STUDIO COM
+Stage1		Prico Studio
+Stage1-1	gemini
+Stage2		Kozy
+Stage3		PeriTune

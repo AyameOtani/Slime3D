@@ -16,6 +16,27 @@ public:   // enum, struct などの定義
 	{
 		SE_DECIDE = 0,  // 決定音
 		// 増やしても良い
+
+
+		// プレイヤー
+		SE_PLAYER_JUMP,
+		SE_PLAYER_LAND,
+
+		// スライム
+		SE_SLIME_JUMP,
+		SE_SLIME_LAND,
+		SE_SLIME_SHOT,
+		SE_SLIME_SHOT_HIT,
+		SE_SLIME_SPLIT,
+
+		// 吸引ツール
+		SE_VACUUM,
+		SE_VACUUM_LAUNCH,
+
+		// アイテム
+		SE_ITEM_GET,
+
+		SE_NUM
 	};
 
 public:  // 公開
@@ -37,10 +58,11 @@ public:   // サウンド再生系  こっちは関数
 	// bool isTop = true -> デフォルト引数と呼ばれる書き方。館数を呼びだす際に渡さなくても認識される。
 	void PlayBGM(SOUND_BGM bgm, bool isTop = true);
 
-	// SE再生
-	// SEは短い音なので最初から再生のは入れなくて良い
+	// 指定したSEを1回再生する
 	void PlaySE(SOUND_SE se);
 
+	// 指定したSEを繰り返し再生する。再生中に呼び直しても先頭に戻らない
+	void PlayLoopSE(SOUND_SE se);
 
 	// BGMの読み込み
 	void LoadBGM(SOUND_BGM bgm, std::string filename);
@@ -52,19 +74,19 @@ public:   // サウンド再生系  こっちは関数
 	// BGMの停止
 	void StopBGM();
 
+	// 単発・ループを問わず、指定したSEだけを停止する
+	void StopSE(SOUND_SE se);
+
+private:
+	// 読み込み済みのSEから、指定した種類のサウンドハンドルを探す
+	int FindSEHandle(SOUND_SE se) const;
 
 private:  // メンバ変数
 
 	SOUND_BGM mnNowPlayingBgm;  // 現在再生されているBGMの種類
 	SOUND_SE mnNowPlayingSe;  // 現在再生されているSEの種類
-
-
-	// pair... 構造体みたいな要素？
-
-
 	// よみこんだBGMハンドルのリスト
 	std::vector<std::pair<SOUND_BGM, int>> mnBgmHandleList;
 	// よみこんだSEハンドルのリスト
 	std::vector<std::pair<SOUND_SE, int>> mnSeHandleList;
-
 };
