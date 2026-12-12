@@ -9,16 +9,16 @@ namespace
 {
     // 表示位置
     constexpr float GAUGE_CENTER_X_RATIO = 0.5f;   // 中心X：画面幅に対する割合（0.0～1.0, 0.5で中央）
-    constexpr float GAUGE_CENTER_Y = 70.0f;        // 中心Y：画面上端からのピクセル数
+    constexpr float GAUGE_CENTER_Y = 80.0f;        // 中心Y：画面上端からのピクセル数
 
     // 文字
-    constexpr int FONT_SIZE = 32;                  // 表示文字サイズ
+    constexpr int FONT_SIZE = 36;                  // 表示文字サイズ
     constexpr int SHADOW_OFFSET = 3;               // 視認性確保用の影オフセット
     constexpr int SECONDS_PER_MINUTE = 60;         // 1分あたりの秒数
     constexpr const char* TIME_FORMAT = "%d:%02d"; // 「分:秒」の表示形式
 
     // ゲージ形状
-    constexpr float GAUGE_RADIUS = 56.0f;          // ゲージ外枠の半径
+    constexpr float GAUGE_RADIUS = 68.0f;          // ゲージ外枠の半径
     constexpr float GAUGE_INNER_GAP = 4.0f;        // 外枠とゲージ本体の隙間
     constexpr float GAUGE_LINE_WIDTH = 4.0f;       // 外枠・背景の線の太さ
     constexpr int   GAUGE_CIRCLE_POINTS = 96;      // 円の分割数
@@ -96,7 +96,7 @@ namespace
             const float a1 = DegToRad(GAUGE_START_DEG + stepDeg * (i + 1));
             const float x0 = cx + r * cosf(a0), y0 = cy + r * sinf(a0);
             const float x1 = cx + r * cosf(a1), y1 = cy + r * sinf(a1);
-            DrawTriangleAA(cx, cy, x0, y0, x1, y1, color, TRUE);
+            DrawTriangle(cx, cy, x0, y0, x1, y1, color, TRUE);
         }
     }
 }
