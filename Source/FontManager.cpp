@@ -23,11 +23,9 @@ FontManager::~FontManager()
 
 void FontManager::Initialize()
 {
-    // 
-    // 
-    // にあるフォントを読み込んで使用できるようにする
+    // フォントを読み込んで使用できるようにする
     AddFontResourceEx(
-        "Resource/Font/dotFont/x12y16pxMaruMonica.ttf",
+        "Resource/Font/NikumaruFont/Nikumaru.otf",
         FR_PRIVATE,
         NULL
     );
@@ -72,7 +70,7 @@ int FontManager::GetDotFontHandle(int size)
 int FontManager::CreateDotFont(int size)
 {
     int handle = CreateFontToHandle(
-        "x12y16pxMaruMonica",
+        "07にくまるフォント",
         size,
         5
     );
@@ -80,7 +78,7 @@ int FontManager::CreateDotFont(int size)
     // フォントの作成に失敗した場合
     if (handle == -1)
     {
-        printfDx("ドットフォントの作成に失敗しました。\n");
+        printfDx("にくまるフォントの作成に失敗しました。\n");
 
         // 標準フォントで代替
         handle = CreateFontToHandle(
