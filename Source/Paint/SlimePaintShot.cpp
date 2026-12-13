@@ -1,6 +1,7 @@
 ﻿#include "SlimePaintShot.h"
 #include "../Stage.h"
 #include "../PlayerObject.h"
+#include "../Master.h"
 #include <algorithm>
 
 namespace
@@ -9,6 +10,7 @@ namespace
     constexpr float GRAVITY = 24.0f;
     constexpr float FLIGHT_TIME_TO_TARGET = 1.15f;
     constexpr float MAX_LIFETIME = 5.0f;
+    constexpr float HIT_SOUND_RADIUS = 30.0f;
 }
 
 //*---------------------------------------------------------------------------------------
@@ -70,6 +72,13 @@ SlimePaintShot::Result SlimePaintShot::Update(float dt, Stage& stage, VECTOR pla
     }
     if (hitStage)
     {
+        //
+        // 着弾サウンド再生
+        //
+        Master::mpGameManager->GetSoundManager()->PlaySE3D(
+            SoundManager::SE_SLIME_SHOT_HIT, hit.point, HIT_SOUND_RADIUS
+        );
+
         if (hit.normal.y >= Stage::PAINTABLE_FLOOR_NORMAL_Y)
         {
             stage.ApplyPaint(hit, m_PaintRadius, m_Color);

@@ -23,6 +23,10 @@ namespace
 	constexpr float MAX_FALL_SPEED = 10.0f;
 	constexpr float JUMP_POWER = 20.0f;
 	constexpr float JUMP_PAINT_RADIUS_SCALE = 1.41421356f; // √2倍の半径で、着地跡の面積を2倍にする
+	constexpr float JUMP_SOUND_RADIUS = 30.0f;	// ジャンプ時
+	constexpr float LAND_SOUND_RADIUS = 20.0f;	// 着地時
+	constexpr float LAUNCHED_SOUND_RADIUS = 60.0f;	// 発射時
+	constexpr float CAPTURE_SOUND_RADIUS = 20.0f;	// 捕獲時
 }
 
 
@@ -246,6 +250,8 @@ bool SlimeObject::PrepareFreeMovement(const Stage& stage, float dt, VECTOR& velo
 	const float speed = m_pSizeDefinition->moveSpeed;
 	float lookAheadTime = dt;
 	float verticalSpeed = m_Runtime.velocity.y;
+
+	// ジャンプタイプのスライム処理
 	if (jumpType)
 	{
 		m_Runtime.actionElapsed += dt;
@@ -256,6 +262,14 @@ bool SlimeObject::PrepareFreeMovement(const Stage& stage, float dt, VECTOR& velo
 		m_Runtime.actionElapsed = 0.0f;
 		m_Runtime.isGrounded = false;
 		verticalSpeed = JUMP_POWER;
+
+		//
+		// ジャンプ時のサウンド再生
+		//
+		Master::mpGameManager->GetSoundManager()->PlaySE3D(
+			SoundManager::SOUND_SE::SE_SLIME_JUMP, mTransform.position, JUMP_SOUND_RADIUS);
+
+
 		// 着地先の予測にも実際の落下速度上限を使う。上限に達した後は等速で降りる。
 		constexpr float riseTime = JUMP_POWER / GRAVITY;
 		constexpr float peakHeight = 0.5f * JUMP_POWER * riseTime;
@@ -512,6 +526,13 @@ void SlimeObject::Update()
 	if (landingImpact > 0.0f)
 	{
 		m_Visual.OnLand(landingImpact);
+
+		//
+		// 着地時のサウンド再生
+		//
+		Master::mpGameManager->GetSoundManager()->PlaySE3D(
+			SoundManager::SOUND_SE::SE_SLIME_LAND, mTransform.position, LAND_SOUND_RADIUS);
+
 	}
 
 	m_Runtime.velocity = velocity;
@@ -847,6 +868,14 @@ bool SlimeObject::UpdateVacuum(const Game::SuctionInput& suction, float dt)
 			m_Runtime.state = SlimeState::Launched;
 			m_Runtime.velocity = suction.launchVelocity;
 			VacuumTool::PlayLaunchEffect(suction);
+
+			//
+			// スライム発射時のサウンド再生
+			//
+			Master::mpGameManager->GetSoundManager()->PlaySE3D(
+				SoundManager::SOUND_SE::SE_VACUUM_LAUNCH, mTransform.position, LAUNCHED_SOUND_RADIUS);
+
+
 			UpdateFlight(dt);
 		}
 		else
@@ -901,6 +930,15 @@ bool SlimeObject::UpdateVacuum(const Game::SuctionInput& suction, float dt)
 			m_Runtime.state = SlimeState::Captured;
 			RequestReturn();
 			VacuumTool::PlayCaptureEffect(suction.nozzle, m_Runtime.radius);
+
+			//
+			// スライム捕獲時のサウンド再生
+			//
+			Master::mpGameManager->GetSoundManager()->PlaySE3D(
+				SoundManager::SOUND_SE::SE_VACUUM_CAPTURE,
+				suction.nozzle,
+				CAPTURE_SOUND_RADIUS
+			);
 		}
 		else
 		{

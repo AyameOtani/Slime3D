@@ -9,6 +9,7 @@ namespace
 {
     constexpr unsigned int ITEM_EFFECT_STOP_TRIGGER = 0;
     constexpr int RING_SEGMENTS = 48;
+    constexpr float ITEMGET_SOUND_RADIUS = 30.0f;
 
     //*---------------------------------------------------------------------------------------
     //*【?】アイテムに指定された演出を対象の位置で一度再生する
@@ -204,6 +205,12 @@ void GameScene::UpdateWorldItems(float deltaTime)
     // 同時に複数拾った場合は、配置順で最後のアイテムの効果と演出を開始する。
     if (collectedType)
     {
+        //
+        // アイテム取得時のサウンド再生
+        //
+        Master::mpGameManager->GetSoundManager()->PlaySE3D(
+            SoundManager::SOUND_SE::SE_ITEM_GET, playerPosition, ITEMGET_SOUND_RADIUS);
+
         SetActiveItem(collectedType);
     }
 }

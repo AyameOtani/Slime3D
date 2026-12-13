@@ -22,13 +22,16 @@ EffectManager* Master::mpEffectManager = nullptr;
 Mouse m_Mouse;
 Debugger* Master::mpDebugger = nullptr;
 
-/**
-* @fn WinMain
-* @brief Main関数
-* @param[in] HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine, int nCmdShow
-* @return int 0 正常終了／-1 エラー
-* @details Main関数
-*/
+//*---------------------------------------------------------------------------------------
+//*【?】描画・サウンドを初期化し、ゲームのメインループを実行する
+//*
+//* [引数]
+//* hInstance     : アプリケーションのインスタンスハンドル
+//* hPrevInstance : 以前のインスタンスハンドル（未使用）
+//* lpCmdLine     : コマンドライン引数
+//* nCmdShow      : ウィンドウの表示方法
+//* [返値] 0 で正常終了、-1 で初期化失敗
+//*----------------------------------------------------------------------------------------
 int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance,
 	LPSTR lpCmdLine, int nCmdShow)
 {
@@ -41,6 +44,9 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance,
 	// DirectX11を使用するようにする。(DirectX9も可、一部機能不可)
 	// Effekseerを使用するには必ず設定する。
 	SetUseDirect3DVersion(DX_DIRECT3D_11);
+
+	// 3Dサウンド用にXAudio2を選択する。DxLib_Initより前に設定する。
+	SetEnableXAudioFlag(TRUE);
 
 	// DXライブラリ初期化
 	if(DxLib_Init() == -1)

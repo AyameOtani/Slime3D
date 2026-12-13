@@ -1,0 +1,6 @@
+aruku		MATSU
+jump		MATSU
+tyakuti		SOUNDS
+eject		SR400
+suction		Finnolia
+spilit      katuo

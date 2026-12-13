@@ -307,6 +307,11 @@ void PlayerObject::Update()
 	if (jumped)
 	{
 		m_Velocity.y = JUMP_POWER;
+
+		//
+		// ジャンプ時のサウンド再生
+		//
+		Master::mpGameManager->GetSoundManager()->PlaySE(SoundManager::SOUND_SE::SE_PLAYER_JUMP);
 	}
 
 	m_OldSpace = space;
@@ -364,11 +369,16 @@ void PlayerObject::Update()
 			wallDepth
 		);
 
-		// 
-		// 着地エフェクト
-		//
 		if (!wasGrounded && m_IsGrounded && m_ImpactUponLandingEffectCoolDown <= 0.0f)
 		{
+			//
+			// 着地時のサウンド再生
+			//
+			Master::mpGameManager->GetSoundManager()->PlaySE(SoundManager::SOUND_SE::SE_PLAYER_LAND);
+
+			// 
+			// 着地エフェクト
+			//
 			int handle = Master::mpEffectManager->PlayEffect3D("ImpactUponLanding_Player");
 			Master::mpEffectManager->SetPosEffect3D(handle, position);
 			Master::mpEffectManager->SetScaleEffect3D(handle, VEC_GetScalar(1.0f));

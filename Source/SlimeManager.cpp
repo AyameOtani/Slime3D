@@ -15,6 +15,8 @@ namespace
     constexpr float SPLIT_OUTWARD_SPEED = 4.0f;
     constexpr float SPLIT_UP_SPEED = 4.0f;
     constexpr float SPLIT_SIDE_SPEED = 3.0f;
+    constexpr float SPLIT_SOUND_RADIUS = 60.0f;
+    constexpr float SHOT_SOUND_RADIUS = 60.0f;
 }
 
 //*---------------------------------------------------------------------------------------
@@ -447,11 +449,21 @@ void SlimeManager::ProcessSplits()
         SlimeObject* targetSibling = sibling && request.target ? m_pSlimePool->get() : nullptr;
         if (sibling && (!request.target || targetSibling))
         {
+            // 分裂前のスライムの座標を取得
+            const VECTOR splitPosition = request.projectile->GetPosition();
+
             SplitPair(*request.projectile, *sibling);
             if (targetSibling)
             {
                 SplitPair(*request.target, *targetSibling);
             }
+
+
+            //
+            // スライム分列時のサウンド再生
+            //
+            Master::mpGameManager->GetSoundManager()->PlaySE3D(
+                SoundManager::SOUND_SE::SE_SLIME_SPLIT, splitPosition, SPLIT_SOUND_RADIUS);
 
             // 分裂時のカメラシェイク
             Master::mpGameManager->GetSceneManager()
@@ -521,6 +533,13 @@ void SlimeManager::SplitPair(SlimeObject& parent, SlimeObject& sibling)
 void SlimeManager::FirePaintShot(VECTOR from, VECTOR target, float radius, Game::PAINT_COLOR color)
 {
     m_PaintShots.emplace_back(from, target, radius, color);
+
+    //
+    // 発射サウンド再生
+    //
+    Master::mpGameManager->GetSoundManager()->PlaySE3D(
+        SoundManager::SE_SLIME_SHOT, from, SHOT_SOUND_RADIUS
+    );
 }
 
 //*---------------------------------------------------------------------------------------

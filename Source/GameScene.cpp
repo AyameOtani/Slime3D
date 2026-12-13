@@ -236,11 +236,16 @@ void GameScene::Initialize()
     };
     spawnGroup(SlimeDef::SLIME_SPLIT_PHASE::PHASE_3, 105);
     spawnGroup(SlimeDef::SLIME_SPLIT_PHASE::PHASE_0, 10);
+
+    //
+    // BGM再生
+    //
+    Master::mpGameManager->GetSoundManager()->PlayBGM(SoundManager::BGM_STAGE01, true);
 }
 
 
 //*---------------------------------------------------------------------------------------
-//*【?】カメラと吸引入力、シーン内の個体、落書きの吸引を更新する
+//*【?】カメラとリスナー、吸引入力、シーン内の個体、落書きの吸引を更新する
 //*
 //* [引数]
 //* なし
@@ -294,6 +299,12 @@ void GameScene::Update()
     {
         m_pPlayer->Update();
     }
+
+    //
+    // サウンドにリスナー位置を設定する
+    // TPSカメラとの距離で音量が変わらないよう、耳の位置は移動後のプレイヤーに合わせる
+    Master::mpGameManager->GetSoundManager()->UpdateListener(m_pPlayer->GetPosition(), cameraForward);
+
     UpdateWorldItems(deltaTime);
     UpdatePlayerItemEffect();
 
@@ -335,6 +346,7 @@ void GameScene::Update()
 
     // カメラの位置を新しいプレイヤーの座標で設定しなおす
     m_Camera.RefreshFollowPosition(m_pPlayer->GetPosition());
+
 }
 
 

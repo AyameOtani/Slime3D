@@ -72,6 +72,8 @@ Game::SuctionInput VacuumTool::Update(bool omnidirectional, float effectScale)
 	m_RightWasDown = rightDown;
 
 	UpdateEffect(input, effectScale);
+	UpdateSound(input);
+
 	return input;
 }
 
@@ -186,7 +188,7 @@ void VacuumTool::UpdateEffect(const Game::SuctionInput& input, float effectScale
 		// ボタンを押し直した場合は、終了演出中のインスタンスを片付ける。
 		if (!m_WasSucking)
 		{
-			Stop();
+			StopEffect();
 		}
 		if (m_EffectHandle < 0 || !effects->IsPlayingEffect3D(m_EffectHandle))
 		{
@@ -211,7 +213,19 @@ void VacuumTool::UpdateEffect(const Game::SuctionInput& input, float effectScale
 }
 
 //*---------------------------------------------------------------------------------------
-//*【?】吸引エフェクトを停止し、再生状態をリセットする
+//*【?】シーン終了時に、吸引エフェクトとループ中の吸引音を停止する
+//*
+//* [引数] なし
+//* [返値] なし
+//*----------------------------------------------------------------------------------------
+void VacuumTool::Stop()
+{
+	StopEffect();
+	UpdateSound(Game::SuctionInput{});
+}
+
+//*---------------------------------------------------------------------------------------
+//*【?】前方吸引のエフェクトだけを停止し、吸引音の切り替えはUpdateSoundに任せる
 //*
 //* [引数]
 //* なし
@@ -219,7 +233,7 @@ void VacuumTool::UpdateEffect(const Game::SuctionInput& input, float effectScale
 //* [返値]
 //* なし
 //*----------------------------------------------------------------------------------------
-void VacuumTool::Stop()
+void VacuumTool::StopEffect()
 {
 	auto* effects = Master::mpEffectManager;
 	if (effects && m_EffectHandle >= 0 && effects->IsPlayingEffect3D(m_EffectHandle))
@@ -284,4 +298,40 @@ void VacuumTool::PlayCaptureEffect(const VECTOR& nozzle, float radius)
 		effects->SetPosEffect3D(handle, nozzle);
 		effects->SetScaleEffect3D(handle, VGet(radius, radius, radius));
 	}
+}
+
+
+//*---------------------------------------------------------------------------------------
+//*【?】吸引停止・通常吸引・全周吸引に合わせてループ音を切り替える
+//*
+//* [引数] input : 今回の吸引状態と全周バキュームの有無
+//* [返値] なし
+//*----------------------------------------------------------------------------------------
+void VacuumTool::UpdateSound(const Game::SuctionInput& input)
+{
+	std::optional<SoundManager::SOUND_SE> nextSE;
+	if (input.active)
+	{
+		// 専用音源がないときや読み込めなかったときは、通常の吸引音を継続する。
+		const bool useOmniSound = input.omnidirectional &&
+			Master::mpGameManager->GetSoundManager()->IsSELoaded(SoundManager::SE_VACUUM_OMNI);
+		nextSE = useOmniSound ? SoundManager::SE_VACUUM_OMNI : SoundManager::SE_VACUUM;
+	}
+
+	// 吸引ボタンを押したままでも、実際に鳴らす音が変わったときだけ切り替える。
+	if (nextSE == m_PlayingSuctionSE)
+	{
+		return;
+	}
+
+	auto* sound = Master::mpGameManager->GetSoundManager();
+	if (m_PlayingSuctionSE)
+	{
+		sound->StopSE(*m_PlayingSuctionSE);
+	}
+	if (nextSE)
+	{
+		sound->PlayLoopSE(*nextSE);
+	}
+	m_PlayingSuctionSE = nextSE;
 }

@@ -1,5 +1,7 @@
 ﻿#pragma once
 #include "GameDefinitions.h"
+#include "SoundManager.h"
+#include <optional>
 
 class SlimeManager;
 
@@ -19,7 +21,7 @@ private:
 	int m_EffectHandle = -1;
 	bool m_WasSucking = false;
 	bool m_RightWasDown = false;
-
+	std::optional<SoundManager::SOUND_SE> m_PlayingSuctionSE; // 吸引音の種類。停止中は空
 public:
 	static constexpr float CAPTURE_RADIUS = 0.55f;
 	static constexpr float LAUNCH_SPEED = 36.0f;
@@ -38,4 +40,6 @@ public:
 
 private:
 	void UpdateEffect(const Game::SuctionInput& input, float effectScale);
+	void StopEffect();
+	void UpdateSound(const Game::SuctionInput& input);
 };

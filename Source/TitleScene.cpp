@@ -87,6 +87,8 @@ void TitleScene::Initialize()
     spawnGroup(SlimeDef::SLIME_SPLIT_PHASE::PHASE_2, 10);
     spawnGroup(SlimeDef::SLIME_SPLIT_PHASE::PHASE_1, 5);
     spawnGroup(SlimeDef::SLIME_SPLIT_PHASE::PHASE_0, 3);
+
+    Master::mpGameManager->GetSoundManager()->PlayBGM(SoundManager::BGM_TITLE);
 }
 
 
@@ -187,5 +189,5 @@ void TitleScene::Finalize()
     Master::mpGameManager->GetSlimeManager()->DestroyPool();
 
     // BGM停止
-    //Master::mpSoundManager->StopBGM();
+    Master::mpGameManager->GetSoundManager()->StopBGM();
 }
