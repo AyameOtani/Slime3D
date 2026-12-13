@@ -12,6 +12,9 @@
 // タイトル用カメラ（注視点を固定して回転させる）
 #include "TitleCamera.h"
 
+// スカイドーム
+#include "Rendering/SkyDome.h"
+
 
 // ホバーボタンのリソースパスを定義する名前空間
 namespace  HoverImagePath
@@ -50,7 +53,8 @@ private:
 
 	// タイトル用カメラ（スライムの位置を注視し、水平に回転させる）
 	TitleCamera mTitleCamera;
-
+	//スカイドーム
+	SkyDome m_SkyDome;
 
 	// ホバーボタン関係 大谷
 	HoverImageButton m_GameStart;

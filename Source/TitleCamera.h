@@ -9,7 +9,7 @@ namespace TitleCameraConfig
     constexpr float kNear = 0.1f;             // 描画の手前の距離
     constexpr float kFar = 1500.0f;           // 描画の奥の距離
 
-    constexpr float kRadius = 20.0f;          // 注視点からカメラまでの水平距離
+    constexpr float kRadius = 30.0f;          // 注視点からカメラまでの水平距離
     constexpr float kHeight = 9.0f;           // カメラの高さ
     constexpr float kTargetY = 1.35f;         // 注視点の高さ
 

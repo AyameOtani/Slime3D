@@ -53,6 +53,18 @@ void TitleScene::Initialize()
     // タイトル用カメラを初期化する
     mTitleCamera.Initialize(slimePosition);
     
+
+    // ============================================
+    // スカイドームのセットアップ
+    // ============================================
+    if (!m_SkyDome.Init("Resource/Sky/SkyDome.mv1"))
+    {
+        LogFileAdd("スカイドームの初期化失敗");
+        assert(false);
+    }
+    //m_SkyDome.SetTexture("Resource/Sky/sky_35_2k.png");
+    m_SkyDome.SetTexture("Resource/Sky/sky_10_2k.png");
+    //m_SkyDome.SetTexture("Resource/Sky/sky_36_2k.png");
     
     
     Master::mpGameManager->GetSlimeManager()->Setup();
@@ -155,10 +167,15 @@ void TitleScene::Draw()
     SetUseZBuffer3D(TRUE);
     SetWriteZBuffer3D(TRUE);
 
+
+    // スカイドームの描画
+    m_SkyDome.Draw();
+
     // ステージを先に描画し、その上にスライムを描画する
     mTitleStage.Draw();
     // タイトル用モデルの描画
     mTitleModel.Draw();
+
 
     // 基底クラスの更新処理を呼びだす
     Scene::Draw();
@@ -184,6 +201,9 @@ void TitleScene::Finalize()
 
     // ステージを解放する
     mTitleStage.Finalize();
+
+    // スカイドームの解放
+    m_SkyDome.Finalize();
 
     // プールを解放
     Master::mpGameManager->GetSlimeManager()->DestroyPool();
