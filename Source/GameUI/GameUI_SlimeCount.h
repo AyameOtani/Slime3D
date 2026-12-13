@@ -11,7 +11,8 @@
 class GameUI_SlimeCount : public Object2D
 {
 private:
-
+    int m_IconHandle = -1;  // ‰æ‘œ‚ÌŠÇ—E‰ğ•ú‚ÍResourceManager‚ªs‚¤
+    double m_IconScale = 1.0;
 
 public:
     GameUI_SlimeCount();

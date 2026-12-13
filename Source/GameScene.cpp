@@ -228,7 +228,7 @@ void GameScene::Initialize()
 
     // 残りスライムUIの生成
     m_pSlimeCountUI = new GameUI_SlimeCount();
-   
+    m_pSlimeCountUI->Init();
 
     // 大・小それぞれにジャンプ型とシューター型を1体ずつ混ぜる。
     const auto spawnGroup = [&](SlimeDef::SLIME_SPLIT_PHASE phase, int count)

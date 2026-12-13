@@ -17,6 +17,18 @@ namespace
     constexpr float SPLIT_SIDE_SPEED = 3.0f;
     constexpr float SPLIT_SOUND_RADIUS = 60.0f;
     constexpr float SHOT_SOUND_RADIUS = 60.0f;
+
+    //*---------------------------------------------------------------------------------------
+    //*【?】スライム1匹を最小サイズまで分裂させたときの匹数を求める
+    //*
+    //* [引数] phase : 現在の分裂段階
+    //* [返値] 最小サイズに換算した匹数（PHASE_0 から順に 8、4、2、1）
+    //*----------------------------------------------------------------------------------------
+    constexpr int GetCaptureValue(SLIME_SPLIT_PHASE phase)
+    {
+        const int remainingSplits = INT_CAST(SLIME_SPLIT_PHASE::PHASE_3) - INT_CAST(phase);
+        return 1 << remainingSplits; // 1段階ごとに2匹に分裂する
+    }
 }
 
 //*---------------------------------------------------------------------------------------
@@ -152,6 +164,7 @@ void SlimeManager::Finalize()
         m_pSlimePool->clear();
     }
     m_SpawnedSlimes.clear();
+    m_RemainingCaptureCount = 0;
 }
 
 //*---------------------------------------------------------------------------------------
@@ -195,7 +208,9 @@ void SlimeManager::ProcessReturnRequests()
 
         // 捕獲状態なら、捕獲カウントを追加
         ReleaseNozzle(obj);
-        if (obj->GetRuntime().state == SlimeDef::SlimeState::Captured)
+        const auto& runtime = obj->GetRuntime();
+        m_RemainingCaptureCount -= GetCaptureValue(runtime.splitPhase);
+        if (runtime.state == SlimeDef::SlimeState::Captured)
         {
             m_CapturedCount++;
         }
@@ -250,6 +265,9 @@ bool SlimeManager::SpawnSlime(const SlimeDef::SlimeSpawnParams& spawnParams)
 
     InitializeSpawn(obj, spawnParams);
     m_SpawnedSlimes.push_back(obj);
+
+    // 通常の出現時だけ加算する。分裂では親と子2匹の換算数が等しい。
+    m_RemainingCaptureCount += GetCaptureValue(spawnParams.splitPhase);
 
     return true;
 }
@@ -611,6 +629,7 @@ void SlimeManager::DestroyPool()
 {
     // 削除する個体への参照や、シーン固有の状態を消す。
     ResetCaptureStats();
+    m_RemainingCaptureCount = 0;
 
     if (!m_pSlimePool)
     {

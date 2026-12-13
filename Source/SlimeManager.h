@@ -48,6 +48,7 @@ private:
     void SplitPair(SlimeObject& parent, SlimeObject& sibling);
     Game::SuctionInput m_Suction;   // 吸引データ
     int m_CapturedCount;            // 捕まえた数
+    int m_RemainingCaptureCount = 0; // 出現中の個体を最小サイズに換算した残り捕獲数
 
 
 private:
@@ -95,6 +96,7 @@ public:
     void ProcessSplits();
     const Game::SuctionInput& GetSuction() const { return m_Suction; }
     int GetCapturedCount() const { return m_CapturedCount; }
+    int GetRemainingCaptureCount() const { return m_RemainingCaptureCount; }
     void CollectActivePositions(std::vector<VECTOR>& positions) const;
 };
 
