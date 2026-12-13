@@ -219,10 +219,15 @@ void GameScene::Initialize()
     boxes = m_Stage.GetBoxes();
 
 
+    // カウントダウンUIの生成
     m_pCountdown = new GameUI_Countdown(GameUI_Countdown::DEFAULT_MAX_TIME_SECONDS);
     m_pCountdown->Init(); // 残り時間をセットする
 
+    // ミニマップUIの生成
     m_pMiniMap = new GameUI_MiniMap(m_MiniMapSlimePositions, m_MiniMapItemPositions);
+
+    // 残りスライムUIの生成
+    m_pSlimeCountUI = new GameUI_SlimeCount();
    
 
     // 大・小それぞれにジャンプ型とシューター型を1体ずつ混ぜる。
@@ -429,12 +434,6 @@ void GameScene::Draw()
     Master::mpGameManager->GetSlimeManager()->DrawPaintShots();
     VacuumTool::DrawLaunchGuide(*Master::mpGameManager->GetSlimeManager());
     DrawItems();
-
-    // シャドウマップテスト描画
-    //m_ShadowMap.TestDraw(1420.0, 780.0f, 1920.0f, 1080.0f);
-
-    // 説明文
-    //DrawSlimeDescription(slime);
 }
 
 //*---------------------------------------------------------------------------------------
@@ -466,6 +465,11 @@ void GameScene::Finalize()
     {
         m_pMiniMap->SetDeleteFlag(true);
         m_pMiniMap = nullptr;
+    }
+    if (m_pSlimeCountUI)
+    {
+        m_pSlimeCountUI->SetDeleteFlag(true);
+        m_pSlimeCountUI = nullptr;
     }
     GetObjectManager()->DeleteAllIfNeeded();
 

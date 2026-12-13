@@ -22,6 +22,7 @@
     <ClCompile Include="Source\ExplainScene.cpp" />
     <ClCompile Include="Source\GameUI\GameUI_Countdown.cpp" />
     <ClCompile Include="Source\GameUI\GameUI_MiniMap.cpp" />
+    <ClCompile Include="Source\GameUI\GameUI_SlimeCount.cpp" />
     <ClCompile Include="Source\HoverImageButton.cpp" />
     <ClCompile Include="External\Imgui\backends\imgui_impl_dx11.cpp" />
     <ClCompile Include="External\Imgui\backends\imgui_impl_win32.cpp" />
@@ -76,9 +77,11 @@
     <ClCompile Include="Source\TitleStageModel.cpp" />
   </ItemGroup>
   <ItemGroup>
+    <ClInclude Include="resource.h" />
     <ClInclude Include="Source\ExplainScene.h" />
     <ClInclude Include="Source\GameUI\GameUI_Countdown.h" />
     <ClInclude Include="Source\GameUI\GameUI_MiniMap.h" />
+    <ClInclude Include="Source\GameUI\GameUI_SlimeCount.h" />
     <ClInclude Include="Source\HoverImageButton.h" />
     <ClInclude Include="Source\Camera.h" />
     <ClInclude Include="Source\Collision.h" />
@@ -127,6 +130,9 @@
     <ClInclude Include="Source\TItleSlimeModel.h" />
     <ClInclude Include="Source\TitleStageModel.h" />
     <ClInclude Include="Source\Utility.h" />
+  </ItemGroup>
+  <ItemGroup>
+    <ResourceCompile Include="DxLesson.rc" />
   </ItemGroup>
   <PropertyGroup Label="Globals">
     <VCProjectVersion>17.0</VCProjectVersion>

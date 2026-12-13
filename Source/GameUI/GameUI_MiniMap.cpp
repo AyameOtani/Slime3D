@@ -10,7 +10,7 @@ using namespace Helper::DxLib_Math;
 namespace
 {
     const int MINIMAP_X = 1720;
-    const int MINIMAP_Y = 800;
+    const int MINIMAP_Y = 900;
     const float MINIMAP_SCALE = 2.0f;
 	const int MINIMAP_RADIUS = 130;
     constexpr float MIN_PAINT_HALF_PIXELS = 2.0f; // 塗り跡の最小半幅（ピクセルｄ）
