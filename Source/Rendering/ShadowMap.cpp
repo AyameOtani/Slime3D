@@ -41,6 +41,7 @@ bool ShadowMap::Setup()
 	if (m_ShadowMapHandle == -1)
 	{
 		Helper::Debug::ErrorMessage(L"シャドウマップの作成に失敗しました", L"ShadowMap::Setup");
+		assert(false);
 		return false;
 	}
 

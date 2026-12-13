@@ -243,6 +243,9 @@
     <ClCompile Include="Source\GameUI\GameUI_Countdown.cpp">
       <Filter>ソース ファイル\GameUI</Filter>
     </ClCompile>
+    <ClCompile Include="Source\Rendering\SkyDome.cpp">
+      <Filter>ソース ファイル\Rendering</Filter>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="Source\Collision.h">
@@ -400,6 +403,9 @@
     </ClInclude>
     <ClInclude Include="Source\GameUI\GameUI_MiniMap.h">
       <Filter>ヘッダー ファイル\GameUI</Filter>
+    </ClInclude>
+    <ClInclude Include="Source\Rendering\SkyDome.h">
+      <Filter>ヘッダー ファイル\Rendering</Filter>
     </ClInclude>
   </ItemGroup>
 </Project>

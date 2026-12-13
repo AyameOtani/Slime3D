@@ -166,7 +166,7 @@ void GameScene::Initialize()
     m_Camera.SetFollowRate(0.045f);
     m_Camera.SetControlMode(Camera::CONTROL_MODE::TPS); //TPSモードに
     m_Camera.SetTPSDistance(10.0f);
-    m_Camera.SetCameraClip(0.1f, 100.0f);
+    m_Camera.SetCameraClip(0.1f, 250.0f);
 
 
     // ============================================
@@ -180,6 +180,18 @@ void GameScene::Initialize()
     VECTOR DrawAreaMinPos = VGet(-DrawAreaSize, -6.0f, -DrawAreaSize);
     VECTOR DrawAreaMaxPos = VGet(DrawAreaSize, 6.0f, DrawAreaSize);
     m_ShadowMap.SetDrawArea(DrawAreaMinPos, DrawAreaMaxPos); // 影の範囲
+
+    // ============================================
+    // スカイドームのセットアップ
+    // ============================================
+    if (!m_SkyDome.Init("Resource/Sky/SkyDome.mv1"))
+    {
+        LogFileAdd("スカイドームの初期化失敗");
+        assert(false);
+    }
+    //m_SkyDome.SetTexture("Resource/Sky/sky_35_2k.png");
+    //m_SkyDome.SetTexture("Resource/Sky/sky_10_2k.png");
+    m_SkyDome.SetTexture("Resource/Sky/sky_36_2k.png");
 
     // ============================================
     // ステージの作成  山本
@@ -383,6 +395,8 @@ void GameScene::Draw()
     // --------------------------------------------
     m_ShadowMap.ShadowMapWriteEnd();
 
+    // スカイドームの描画
+    m_SkyDome.Draw();
 
     // --------------------------------------------
     // シャドウマップのバインド
@@ -454,6 +468,8 @@ void GameScene::Finalize()
         m_pMiniMap = nullptr;
     }
     GetObjectManager()->DeleteAllIfNeeded();
+
+    m_SkyDome.Finalize();
 
     // スライムプールを破棄
     Master::mpGameManager->GetSlimeManager()->DestroyPool();

@@ -9,6 +9,7 @@
 #include "GameUI/GameUI_Countdown.h"
 #include "GameUI/GameUI_MiniMap.h"
 #include "ItemSettings.h"
+#include "Rendering/SkyDome.h"
 #include <optional>
 
 class GameScene : public Scene
@@ -72,11 +73,12 @@ private:
 
 	// シャドウマップ
 	ShadowMap m_ShadowMap;
+	//スカイドーム
+	SkyDome m_SkyDome;
 
 	// 地面や壁などに使う箱の一覧
    // 描画に加え、スライム側の処理にもこの一覧を渡す
 	std::vector<Game::BoxCollider> boxes;
-
 
 
 	GameUI_Countdown* m_pCountdown = nullptr;	// カウントダウンUI
