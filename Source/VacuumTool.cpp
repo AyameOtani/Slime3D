@@ -8,6 +8,9 @@ namespace
 {
 	constexpr char MUZZLE_FRAME[] = "Muzzle";
 	constexpr float LAUNCH_GUIDE_LENGTH = 12.0f; // ワールド座標での表示長
+	constexpr float LAUNCH_GUIDE_WIDTH = 4.0f; // ガイドの横幅
+	constexpr int LAUNCH_GUIDE_ALPHA = 200;
+	constexpr float LAUNCH_GUIDE_RADIUS = 4.0f;
 	constexpr unsigned int END_SUCTION_TRIGGER = 0;
 	constexpr float LAUNCH_EFFECT_SCALE = 1.0f;
 	constexpr float LAUNCH_EFFECT_SPEED = 1.5f;
@@ -127,9 +130,25 @@ void VacuumTool::DrawLaunchGuide(const SlimeManager& slimes)
 		return;
 	}
 
+	int previousBlendMode = DX_BLENDMODE_NOBLEND;
+	int previousBlendParam = 0;
+	GetDrawBlendMode(&previousBlendMode, &previousBlendParam);
+
 	const VECTOR start = held ? target->GetPosition() : input.nozzle;
-	const VECTOR end = VAdd(start, VScale(input.forward, LAUNCH_GUIDE_LENGTH));
-	DrawLine3D(start, end, GetColor(255, 225, 60));
+	//const VECTOR end = VAdd(start, VScale(input.forward, LAUNCH_GUIDE_LENGTH));
+	const VECTOR dir = VScale(input.forward, LAUNCH_GUIDE_LENGTH);
+	const VECTOR right = VCross(input.forward, VGet(0.0f, 1.0f, 0.0f));
+	const VECTOR pos1 = held ? target->GetPosition() : input.nozzle;;
+	const VECTOR pos2 = VAdd(VAdd(start, dir), VScale(right, LAUNCH_GUIDE_WIDTH));
+	const VECTOR pos3 = VAdd(VAdd(start, dir), VScale(right, -LAUNCH_GUIDE_WIDTH));
+	//DrawLine3D(start, end, GetColor(255, 225, 60));
+
+	SetDrawBlendMode(DX_BLENDMODE_ALPHA, LAUNCH_GUIDE_ALPHA);
+	//DrawTriangle3D(pos1, pos2, pos3, GetColor(255, 225, 60), TRUE);
+	const VECTOR top = start;
+	const VECTOR bottom = VAdd(top, dir);
+	DrawCone3D(top, bottom, LAUNCH_GUIDE_RADIUS, 12, GetColor(255, 225, 60), GetColor(0, 0, 0), TRUE);
+	SetDrawBlendMode(previousBlendMode, previousBlendParam);
 }
 
 //*---------------------------------------------------------------------------------------
