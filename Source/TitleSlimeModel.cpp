@@ -91,31 +91,36 @@ void TitleSlimeModel::Update()
 
 //*---------------------------------------------------------------------------------------
 //*【?】地面の高さを更新
+//* [山本]
+//* 専用スクリーンに描画するようにしたので、ステージの判定はなくしました 
 //*
 //* [引数] なし
 //* [返値] なし
 //*----------------------------------------------------------------------------------------
 void TitleSlimeModel::UpdateGroundHeight()
 {
-    // ステージが無い場合は現在位置の高さを接地位置とする
-    groundY = position.y;
+    groundY = position.y;   // そのまま
+    return;
 
-    // 現在のステージを取得する
-    Stage* stage = Stage::Active();
+    //// ステージが無い場合は現在位置の高さを接地位置とする
+    //groundY = position.y;
 
-    // ステージが存在しない場合は終了する
-    if (stage == nullptr) return;
+    //// 現在のステージを取得する
+    //Stage* stage = Stage::Active();
 
-    // スライムの位置を基準に床を検索する
-    float floorY = 0.0f;
-    if (stage->FindFloor(position.x, position.z,
-        position.y - TitleSlimeConfig::kFloorSearchDown,
-        position.y + TitleSlimeConfig::kFloorSearchUp,
-        floorY))
-    {
-        // 床が見つかった場合は床の高さを接地位置に設定する
-        groundY = floorY;
-    }
+    //// ステージが存在しない場合は終了する
+    //if (stage == nullptr) return;
+
+    //// スライムの位置を基準に床を検索する
+    //float floorY = 0.0f;
+    //if (stage->FindFloor(position.x, position.z,
+    //    position.y - TitleSlimeConfig::kFloorSearchDown,
+    //    position.y + TitleSlimeConfig::kFloorSearchUp,
+    //    floorY))
+    //{
+    //    // 床が見つかった場合は床の高さを接地位置に設定する
+    //    groundY = floorY;
+    //}
 }
 
 //*---------------------------------------------------------------------------------------
@@ -180,8 +185,12 @@ void TitleSlimeModel::UpdateJump()
         jumpHeight = 0.0f;
         jumpVelocity = 0.0f;
 
-        // 着地時に体をつぶす
-        squashVelocity -= TitleSlimeConfig::kLandingSquash;
+        // 空中から着地した瞬間だけ体をつぶす
+        if (!grounded)
+        {
+            // 着地時に体をつぶす
+            squashVelocity -= TitleSlimeConfig::kLandingSquash;
+        }
     }
 
     // --------------------------------------------------------

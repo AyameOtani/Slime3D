@@ -55,6 +55,8 @@ public:
 	// 移動に必要なパラメータの設定
 	void SetMoveParameters(const VECTOR& camerafoward, float dt, float groundMoveScale = 1.0f);
 
+	void UpdateTitle(float dt);
+
 private:
 	void ReleaseModel();
 	void UpdateModelPose();

@@ -2,6 +2,17 @@
 #include "DxLib.h"
 #include "Master.h"
 #include "inputManager.h"
+#include "PlayerObject.h"
+
+namespace
+{
+    constexpr float PLAYER_CAMERA_POS_Z = -8.0f;
+    constexpr float PLAYER_CAMERA_FOV = 30.0f;
+    constexpr int PLAYER_SCREEN_GRAPH_X = 1450;
+    constexpr int PLAYER_SCREEN_GRAPH_Y = 540;
+    constexpr float PLAYER_SCREEN_GRAPH_SCALE = 1.0f;
+    constexpr float SLIME_SCALE = 0.6f;
+}
 
 TitleScene::TitleScene()
     : Scene()     // 基底クラスのコンストラクタを呼び出しておく
@@ -45,15 +56,28 @@ void TitleScene::Initialize()
     // ステージを先に読み込む
     mTitleStage.Initialize();
 
+    // タイトル用カメラを初期化する
+    mTitleCamera.Initialize(GetSlimePosition());
+
     // スライムの初期化と位置設定
+    // ※ スライムもプレイヤーと同様、専用スクリーンに描画するようにしたため、位置等を変更
     const VECTOR slimePosition = GetSlimePosition();
     mTitleModel.Initialize();
-    mTitleModel.SetPosition(slimePosition);
+    mTitleModel.SetPosition(VGet(1.0f, -0.5f, 0.0f));
+    mTitleModel.SetScale(SLIME_SCALE);
 
-    // タイトル用カメラを初期化する
-    mTitleCamera.Initialize(slimePosition);
+
+    // ============================================
+    // プレイヤーのセットアップ
+    // ============================================
+    // プレイヤー専用の透明スクリーンをつくる
+    m_PlayerScreen = MakeScreen(1200, 1000, TRUE);
+    m_pPlayer = new PlayerObject();
+    m_pPlayer->SetPosition(VGet(-1.0f, 0.0f, 0.0f));
+    m_pPlayer->SetDirection(VGet(1.0f, 0.0f, -1.0f));
+    m_pPlayer->Init();
+    m_pPlayer->SetActive(false);    // 自動更新をさせない
     
-
     // ============================================
     // スカイドームのセットアップ
     // ============================================
@@ -114,6 +138,10 @@ void TitleScene::Update()
     // カメラを水平方向に回転させる
     mTitleCamera.Update();
 
+    // プレイヤーのタイトル用更新
+    float deltaTime =  Master::mpGameManager->GetTimeManager()->get_DeltaTime();
+    m_pPlayer->UpdateTitle(deltaTime);
+
     // 基底クラスの更新処理を呼びだす
     Scene::Update();
 }
@@ -147,6 +175,12 @@ void TitleScene::DrawLogo()
     SetUseZBufferFlag(FALSE);
     SetWriteZBufferFlag(FALSE);
 
+    // プレイヤーを画面右側に表示
+    if (m_PlayerScreen >= 0)
+    {
+        DrawRotaGraph(PLAYER_SCREEN_GRAPH_X, PLAYER_SCREEN_GRAPH_Y, PLAYER_SCREEN_GRAPH_SCALE, 0.0f, m_PlayerScreen, TRUE);
+    }
+
     if (logoHandle >= 0)
     {
         DrawRotaGraph(LOGO_X, LOGO_Y, logoScale, 0.0f, logoHandle, TRUE);
@@ -173,12 +207,17 @@ void TitleScene::Draw()
 
     // ステージを先に描画し、その上にスライムを描画する
     mTitleStage.Draw();
+
     // タイトル用モデルの描画
-    mTitleModel.Draw();
+    // 専用のスクリーンに描画するため、ここではDrawを行わないように
+    //mTitleModel.Draw();
 
 
     // 基底クラスの更新処理を呼びだす
     Scene::Draw();
+
+    // プレイヤーとスライム専用のスクリーンに描画
+    DrawTitlePlayerAndSlime();
 
     DrawLogo(); //UI系統を描画
 }
@@ -199,6 +238,19 @@ void TitleScene::Finalize()
         logoHandle = -1;
     }
 
+    if (m_pPlayer)
+    {
+        m_pPlayer->GetVacuumTool().Stop();
+        m_pPlayer->SetDeleteFlag(true);
+        m_pPlayer = nullptr;
+    }
+
+    if (m_PlayerScreen >= 0)
+    {
+        DeleteGraph(m_PlayerScreen);
+        m_PlayerScreen = -1;
+    }
+
     // ステージを解放する
     mTitleStage.Finalize();
 
@@ -210,4 +262,52 @@ void TitleScene::Finalize()
 
     // BGM停止
     Master::mpGameManager->GetSoundManager()->StopBGM();
+}
+
+// プレイヤーの描画（ロゴの横あたりに）
+void TitleScene::DrawTitlePlayerAndSlime()
+{
+    if (!m_pPlayer || m_PlayerScreen < 0) return;
+
+    // 現在の描画先を保存
+    int oldScreen = GetDrawScreen();
+
+    // プレイヤー専用スクリーンに切り替え
+    SetDrawScreen(m_PlayerScreen);
+    ClearDrawScreen();
+
+    SetUseZBuffer3D(TRUE);
+    SetWriteZBuffer3D(TRUE);
+
+    // プレイヤー専用のカメラを設定
+    SetupCamera_Perspective(PLAYER_CAMERA_FOV * DX_PI_F / 180.0f);
+    SetCameraNearFar(0.1f, 100.0f);
+
+    SetCameraPositionAndTarget_UpVecY(
+        VGet(0.0f, 1.0f, PLAYER_CAMERA_POS_Z), // カメラ位置（ちょっと離す）
+        VGet(0.0f, 1.0f, 0.0f)   // 注視点
+    );
+
+    // 現在の光の方向を保存
+    const VECTOR oldLightDirection = GetLightDirection();
+
+    // タイトルキャラクター専用の光の方向
+    SetLightDirection(VGet(-0.4f, -0.4f, 1.0f));
+
+    // ぷれいやー
+    m_pPlayer->Draw();
+
+    // スライムの描画
+    mTitleModel.Draw();
+
+
+    // 元の光の方向に戻す
+    SetLightDirection(oldLightDirection);
+
+
+    // 描画先を元に戻す
+    SetDrawScreen(oldScreen);
+
+    // タイトルカメラに戻すあ
+    mTitleCamera.Apply();
 }

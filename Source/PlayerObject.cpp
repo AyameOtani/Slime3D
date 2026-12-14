@@ -515,3 +515,10 @@ void PlayerObject::SetMoveParameters(const VECTOR& camerafoward, float dt, float
 	m_CameraForward = camerafoward;
 	m_DeltaTime = dt;
 }
+
+// タイトル用
+void PlayerObject::UpdateTitle(float dt)
+{
+	m_Animator.Update(dt);
+	UpdateModelPose();
+}

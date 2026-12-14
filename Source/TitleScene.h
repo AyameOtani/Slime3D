@@ -85,4 +85,13 @@ private:
 	// ロゴ関係
 	int logoHandle = -1;
 	float logoScale = 0.6f;
+
+
+
+	// プレイヤー
+	class PlayerObject* m_pPlayer;
+	int m_PlayerScreen = -1;	// プレイヤーを表示するためのスクリーンのハンドル
+
+	// プレイヤーの描画
+	void DrawTitlePlayerAndSlime();
 };

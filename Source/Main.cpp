@@ -176,7 +176,6 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance,
 	// 頂点に設定された鏡面反射色を使用する
 	SetMaterialUseVertSpcColor(TRUE);
 
-
 	// ゲームのメインループ
 	// ProcessMessage() == 0  ウィンドウの☓ボタン押されていないかどうか
 	// CheckHitKey(KEY_INPUT_ESCAPE) == 0  エスケープキーが押されていないかどうか

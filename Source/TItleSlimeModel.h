@@ -15,11 +15,11 @@ namespace TitleSlimeConfig
     constexpr float kGravity = 0.012f;                // 重力
 
     constexpr float kJumpStartSquash = 0.01f;         // ジャンプ開始時のつぶれ量
-    constexpr float kLandingSquash = 0.01f;           // 着地時のつぶれ量
+    constexpr float kLandingSquash = 0.08f;           // 着地時のつぶれ量
 
     constexpr float kSquashRest = 1.0f;               // 通常時の縦の倍率
     constexpr float kSquashSpring = 0.16f;            // 元の形に戻ろうとする強さ
-    constexpr float kSquashDamping = 0.78f;           // 揺れの減衰率
+    constexpr float kSquashDamping = 0.87f;           // 揺れの減衰率
     constexpr float kSquashMin = 0.62f;               // 縦の倍率の下限
     constexpr float kSquashMax = 1.45f;               // 縦の倍率の上限
 
