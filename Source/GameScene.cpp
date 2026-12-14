@@ -414,7 +414,6 @@ void GameScene::Draw()
     m_ShadowMap.ShadowMapBind();
     //slime.Draw(boxes);
     m_Stage.Draw();
-    m_Stage.DrawPaint();
 
     // ObjectManager がミニマップを描く前に、このフレームの表示内容をそろえる。
     m_MiniMapItemPositions.clear();
@@ -436,6 +435,7 @@ void GameScene::Draw()
     // シャドウマップのバインド解除
     // --------------------------------------------
     m_ShadowMap.ShadowMapUnbind();
+    m_Stage.DrawPaint();    // 落書きが影で見えづらくなってしまうので、影の影響を受けないようにする
     Master::mpGameManager->GetSlimeManager()->DrawPaintShots();
     VacuumTool::DrawLaunchGuide(*Master::mpGameManager->GetSlimeManager());
     DrawItems();

@@ -142,7 +142,7 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance,
 	// 環境光の色を設定する
 	// 環境光は、直接ライトが当たらない部分にも与える基本的な明るさ
 	// GetColorFは、赤・緑・青・アルファを通常0.0～1.0で指定する
-	SetLightAmbColor(GetColorF(0.33f, 0.4f, 0.37f, 0.0f));
+	SetLightAmbColor(GetColorF(0.4f, 0.4f, 0.4f, 0.0f));
 
 	// ============================================
 	// 物体の表面の見え方（マテリアル）の設定
