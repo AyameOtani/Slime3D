@@ -68,11 +68,11 @@ private:
 
 	// ボタン位置の定数
 	static constexpr int HOVER_BUTTON_X = Utility::SCREEN_WIDTH / 2 -400; // ボタン位置X
-	static constexpr int HOVER_BUTTON_Y = 750; // ボタン位置Y
+	static constexpr int HOVER_BUTTON_Y = 700; // ボタン位置Y
 	static constexpr int BUTTON_DIST_Y = 150;  // ボタン同士の縦の距離
 
 	static constexpr int LOGO_X = HOVER_BUTTON_X; // ロゴX
-	static constexpr int LOGO_Y = 400;  // ロゴY
+	static constexpr int LOGO_Y = 300;  // ロゴY
 
 
 	// ---ホバーのサイズ ---
