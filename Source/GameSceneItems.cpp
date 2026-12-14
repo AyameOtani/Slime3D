@@ -10,6 +10,8 @@ namespace
     constexpr unsigned int ITEM_EFFECT_STOP_TRIGGER = 0;
     constexpr int RING_SEGMENTS = 48;
     constexpr float ITEMGET_SOUND_RADIUS = 30.0f;
+    constexpr int FONT_SIZE = 26;
+    constexpr int SHADOW_OFFSET = 3;
 
     //*---------------------------------------------------------------------------------------
     //*【?】アイテムに指定された演出を対象の位置で一度再生する
@@ -239,10 +241,36 @@ void GameScene::DrawItems() const
         const VECTOR label = VAdd(item.position, VGet(0, definition.billboardSize * 0.65f, 0));
         if (!CheckCameraViewClip(label) && !m_Stage.BlocksSegment(m_Camera.GetPosition(), label))
         {
+            FontManager* fontManager = Master::mpGameManager->GetFontManager();
+            if (!fontManager)
+            {
+                return;
+            }
+
+
             const char* name = definition.shortName;
             const VECTOR screen = ConvWorldPosToScreenPos(label);
             const int x = static_cast<int>(screen.x) - GetDrawStringWidth(name, -1) / 2;
-            DrawString(x, static_cast<int>(screen.y) - GetFontSize(), name, GetColor(255, 255, 255));
+            const int y = static_cast<int>(screen.y) - GetFontSize();
+            //DrawString(x, static_cast<int>(screen.y) - GetFontSize(), name, GetColor(255, 255, 255));
+            
+            //影
+            fontManager->DrawDotString(
+                x + SHADOW_OFFSET,
+                y + SHADOW_OFFSET,
+                FONT_SIZE,
+                GetColor(0, 0, 0),
+                name
+            );
+
+            // アイテム名
+            fontManager->DrawDotString(
+                x,
+                y,
+                FONT_SIZE,
+                GetColor(255,255,255),
+                name
+            );
         }
     }
 
