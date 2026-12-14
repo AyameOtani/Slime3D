@@ -21,6 +21,7 @@
   <ItemGroup>
     <ClCompile Include="Source\ExplainScene.cpp" />
     <ClCompile Include="Source\GameUI\GameUI_Countdown.cpp" />
+    <ClCompile Include="Source\GameUI\GameUI_GraffitiRate.cpp" />
     <ClCompile Include="Source\GameUI\GameUI_MiniMap.cpp" />
     <ClCompile Include="Source\GameUI\GameUI_SlimeCount.cpp" />
     <ClCompile Include="Source\HoverImageButton.cpp" />
@@ -80,6 +81,7 @@
     <ClInclude Include="resource.h" />
     <ClInclude Include="Source\ExplainScene.h" />
     <ClInclude Include="Source\GameUI\GameUI_Countdown.h" />
+    <ClInclude Include="Source\GameUI\GameUI_GraffitiRate.h" />
     <ClInclude Include="Source\GameUI\GameUI_MiniMap.h" />
     <ClInclude Include="Source\GameUI\GameUI_SlimeCount.h" />
     <ClInclude Include="Source\HoverImageButton.h" />

@@ -9,6 +9,7 @@
 #include "GameUI/GameUI_Countdown.h"
 #include "GameUI/GameUI_MiniMap.h"
 #include "GameUI/GameUI_SlimeCount.h"
+#include "GameUI/GameUI_GraffitiRate.h"
 #include "ItemSettings.h"
 #include "Rendering/SkyDome.h"
 #include <optional>
@@ -85,6 +86,7 @@ private:
 	GameUI_Countdown* m_pCountdown = nullptr;	// カウントダウンUI
 	GameUI_MiniMap* m_pMiniMap = nullptr;		// ミニマップUI
 	GameUI_SlimeCount* m_pSlimeCountUI = nullptr;		// 残りスライムUI
+	GameUI_GraffitiRate* m_pGraffitiRateUI = nullptr;	// 落書き率UI
 	std::vector<VECTOR> m_MiniMapItemPositions;		// ミニマップに表示するためのアイテムの座標群
 	std::vector<VECTOR> m_MiniMapSlimePositions;	// ミニマップに表示するためのスライムの座標群
 };

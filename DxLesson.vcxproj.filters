@@ -246,6 +246,12 @@
     <ClCompile Include="Source\Rendering\SkyDome.cpp">
       <Filter>ソース ファイル\Rendering</Filter>
     </ClCompile>
+    <ClCompile Include="Source\GameUI\GameUI_SlimeCount.cpp">
+      <Filter>ソース ファイル\GameUI</Filter>
+    </ClCompile>
+    <ClCompile Include="Source\GameUI\GameUI_GraffitiRate.cpp">
+      <Filter>ソース ファイル\GameUI</Filter>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="Source\Collision.h">
@@ -407,5 +413,19 @@
     <ClInclude Include="Source\Rendering\SkyDome.h">
       <Filter>ヘッダー ファイル\Rendering</Filter>
     </ClInclude>
+    <ClInclude Include="resource.h">
+      <Filter>ヘッダー ファイル</Filter>
+    </ClInclude>
+    <ClInclude Include="Source\GameUI\GameUI_SlimeCount.h">
+      <Filter>ヘッダー ファイル\GameUI</Filter>
+    </ClInclude>
+    <ClInclude Include="Source\GameUI\GameUI_GraffitiRate.h">
+      <Filter>ヘッダー ファイル\GameUI</Filter>
+    </ClInclude>
+  </ItemGroup>
+  <ItemGroup>
+    <ResourceCompile Include="DxLesson.rc">
+      <Filter>リソース ファイル</Filter>
+    </ResourceCompile>
   </ItemGroup>
 </Project>
