@@ -47,6 +47,10 @@ void SoundManager::Initialize()
 	LoadSE3D(SOUND_SE::SE_VACUUM_LAUNCH, "Resource/Sound/Player/eject.wav");
 	LoadSE3D(SOUND_SE::SE_VACUUM_CAPTURE, "Resource/Sound/Slime/capture.wav");
 	LoadSE3D(SOUND_SE::SE_ITEM_GET, "Resource/Sound/Item/itemGet.wav");
+
+	LoadSE(SOUND_SE::SE_DECISION, "Resource/Sound/System/ketei.mp3");
+	LoadSE(SOUND_SE::SE_CURSOR_MOVE, "Resource/Sound/System/ka-soru.mp3");
+
 }
 
 

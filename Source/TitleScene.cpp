@@ -154,6 +154,23 @@ void TitleScene::UpdateHoverButton()
     m_GameStart.Update();
     m_ExplainGraph.Update();
 
+    const bool isClicked = m_GameStart.IsClicked() || m_ExplainGraph.IsClicked();
+    if (isClicked)
+    {
+        //
+        // クリックサウンドの再生
+        //
+        Master::mpGameManager->GetSoundManager()->PlaySE(SoundManager::SE_DECISION);
+    }
+    const bool isHover = m_GameStart.GetIsHover() || m_ExplainGraph.GetIsHover();
+    if (isHover && !m_IsPrevHover)
+    {
+        //
+        // クリックサウンドの再生
+        //
+        Master::mpGameManager->GetSoundManager()->PlaySE(SoundManager::SE_CURSOR_MOVE);
+    }
+    m_IsPrevHover = isHover;
 
     // ゲーム開始ボタン
     if (m_GameStart.IsClicked())

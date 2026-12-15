@@ -92,6 +92,8 @@ private:
 	class PlayerObject* m_pPlayer;
 	int m_PlayerScreen = -1;	// プレイヤーを表示するためのスクリーンのハンドル
 
+	bool m_IsPrevHover = false;
+
 	// プレイヤーの描画
 	void DrawTitlePlayerAndSlime();
 };

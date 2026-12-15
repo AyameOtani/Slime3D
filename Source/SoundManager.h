@@ -41,6 +41,10 @@ public:   // enum, struct などの定義
 		// アイテム
 		SE_ITEM_GET,
 
+		// システム
+		SE_DECISION, 
+		SE_CURSOR_MOVE,	
+
 		SE_NUM
 	};
 
