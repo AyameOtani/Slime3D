@@ -34,8 +34,8 @@ void SoundManager::Initialize()
 	LoadBGM(SOUND_BGM::BGM_TITLE,"Resource/Sound/BGM/Title3.mp3");
 
 	// SE の読み込み
-	LoadSE(SOUND_SE::SE_PLAYER_JUMP, "Resource/Sound/Player/jump.mp3");
-	LoadSE(SOUND_SE::SE_PLAYER_LAND, "Resource/Sound/Player/tyakuti.mp3");
+	//LoadSE(SOUND_SE::SE_PLAYER_JUMP, "Resource/Sound/Player/jump.mp3");
+	//LoadSE(SOUND_SE::SE_PLAYER_LAND, "Resource/Sound/Player/tyakuti.mp3");
 	LoadSE3D(SOUND_SE::SE_SLIME_JUMP, "Resource/Sound/Slime/haneru.mp3");
 	LoadSE3D(SOUND_SE::SE_SLIME_LAND, "Resource/Sound/Slime/tyakuti.mp3");
 	LoadSE3D(SOUND_SE::SE_SLIME_SHOT, "Resource/Sound/Slime/shot.wav");

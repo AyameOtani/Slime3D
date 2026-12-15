@@ -14,7 +14,7 @@ using namespace Game;
 namespace
 {
     constexpr VECTOR VACUUM_SHAKE_STRENGTH = { 0.015f, 0.02f, 0.015f };    // 吸引時に継続的にカメラを揺らす際の強さ
-    constexpr VECTOR PLAYER_START_POS = { 40.0f,10.0f,30.0f };
+    constexpr VECTOR PLAYER_START_POS = { 00.0f,10.0f,0.0f };
     constexpr VECTOR PLAYER_START_DIR = { 0.0f,0.0f, -1.0f };
 }
 
@@ -203,7 +203,7 @@ void GameScene::Initialize()
     // ステージの読み込み。見た目・当たり判定・塗装をStageで管理する。
     //
     const float STAGE_SCALE = 1.0f;
-    const char* stagePath = "Resource\\Stage\\stage2men.mqo";
+    const char* stagePath = "Resource\\Stage\\stage3men.mqo";
     if (!m_Stage.Initialize(stagePath, STAGE_SCALE))
     {
         // 真っ黒な画面で終了しないよう、読み込み失敗の理由を表示する。
@@ -250,8 +250,8 @@ void GameScene::Initialize()
             for (int i = 0; i < count; ++i)
             {
                 VECTOR randPos = VGet(Helper::Math::RandRange(RandPosMin, RandPosMax), Helper::Math::RandRange(RandPosMin, RandPosMax), Helper::Math::RandRange(RandPosMin, RandPosMax));
-                randPos.y = 0.0f;
-                spawn.position = VGet(0.0f, 10.0f, 0.0f);
+                //randPos.y = 0.0f;
+                spawn.position = VGet(0.0f, 20.0f, 0.0f);
                 spawn.position = VAdd(spawn.position, randPos);
                 spawn.type = SlimeDef::SLIME_TYPE::NORMAL;
                 if (i == 0)
@@ -265,8 +265,8 @@ void GameScene::Initialize()
                 Master::mpGameManager->GetSlimeManager()->SpawnSlime(spawn);
             }
         };
-    spawnGroup(SlimeDef::SLIME_SPLIT_PHASE::PHASE_3, 70);
-    spawnGroup(SlimeDef::SLIME_SPLIT_PHASE::PHASE_0, 20);
+    spawnGroup(SlimeDef::SLIME_SPLIT_PHASE::PHASE_3, 50);
+    spawnGroup(SlimeDef::SLIME_SPLIT_PHASE::PHASE_0, 8);
 
     //
     // BGM再生

@@ -8,6 +8,7 @@ using namespace Helper::Math;
 
 namespace
 {
+	constexpr bool IS_HIDE = false;
 	constexpr float GROUNDED_FRICTION_COEFFICIENT	= 0.86f;	// 接地時の摩擦係数
 	constexpr float AIRBORNE_FRICTION_COEFFICIENT	= 0.985;	// 空中時の摩擦係数
 	constexpr float GRAVITY							= 30.0f;
@@ -379,9 +380,9 @@ void PlayerObject::Update()
 			// 
 			// 着地エフェクト
 			//
-			int handle = Master::mpEffectManager->PlayEffect3D("ImpactUponLanding_Player");
-			Master::mpEffectManager->SetPosEffect3D(handle, position);
-			Master::mpEffectManager->SetScaleEffect3D(handle, VEC_GetScalar(1.0f));
+			//int handle = Master::mpEffectManager->PlayEffect3D("ImpactUponLanding_Player");
+			//Master::mpEffectManager->SetPosEffect3D(handle, position);
+			//Master::mpEffectManager->SetScaleEffect3D(handle, VEC_GetScalar(1.0f));
 
 			// 連続でエフェクトが出ないようにクールダウンを設定
 			m_ImpactUponLandingEffectCoolDown = 0.5f;	
@@ -468,6 +469,8 @@ void PlayerObject::UpdateModelPose()
 //*----------------------------------------------------------------------------------------
 void PlayerObject::Draw()
 {
+	if (IS_HIDE)return;
+
 	if (m_ModelHandle >= 0)
 	{
 		// プレイヤーモデルの描画
