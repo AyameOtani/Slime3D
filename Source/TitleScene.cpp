@@ -124,7 +124,7 @@ void TitleScene::Initialize()
     spawnGroup(SlimeDef::SLIME_SPLIT_PHASE::PHASE_1, 5);
     spawnGroup(SlimeDef::SLIME_SPLIT_PHASE::PHASE_0, 3);
 
-    Master::mpGameManager->GetSoundManager()->PlayBGM(SoundManager::BGM_TITLE);
+    //Master::mpGameManager->GetSoundManager()->PlayBGM(SoundManager::BGM_TITLE);
 }
 
 

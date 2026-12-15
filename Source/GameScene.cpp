@@ -221,22 +221,23 @@ void GameScene::Initialize()
     InitializeItems(stagePath);
     boxes = m_Stage.GetBoxes();
 
+    if (!Game::HIDE_UI)
+    {
+        // カウントダウンUIの生成
+        m_pCountdown = new GameUI_Countdown(GameUI_Countdown::DEFAULT_MAX_TIME_SECONDS);
+        m_pCountdown->Init(); // 残り時間をセットする
 
-    // カウントダウンUIの生成
-    m_pCountdown = new GameUI_Countdown(GameUI_Countdown::DEFAULT_MAX_TIME_SECONDS);
-    m_pCountdown->Init(); // 残り時間をセットする
+        // ミニマップUIの生成
+        m_pMiniMap = new GameUI_MiniMap(m_MiniMapSlimePositions, m_MiniMapItemPositions);
 
-    // ミニマップUIの生成
-    m_pMiniMap = new GameUI_MiniMap(m_MiniMapSlimePositions, m_MiniMapItemPositions);
+        // 残りスライムUIの生成
+        m_pSlimeCountUI = new GameUI_SlimeCount();
+        m_pSlimeCountUI->Init();
 
-    // 残りスライムUIの生成
-    m_pSlimeCountUI = new GameUI_SlimeCount();
-    m_pSlimeCountUI->Init();
-    
-    // 落書き率UIの生成
-    m_pGraffitiRateUI = new GameUI_GraffitiRate();
-    m_pGraffitiRateUI->Init();
-
+        // 落書き率UIの生成
+        m_pGraffitiRateUI = new GameUI_GraffitiRate();
+        m_pGraffitiRateUI->Init();
+    }
 
     // 大・小それぞれにジャンプ型とシューター型を1体ずつ混ぜる。
     const auto spawnGroup = [&](SlimeDef::SLIME_SPLIT_PHASE phase, int count)
@@ -270,7 +271,7 @@ void GameScene::Initialize()
     //
     // BGM再生
     //
-    Master::mpGameManager->GetSoundManager()->PlayBGM(SoundManager::BGM_STAGE01, true);
+    //Master::mpGameManager->GetSoundManager()->PlayBGM(SoundManager::BGM_STAGE01, true);
 }
 
 
@@ -432,11 +433,14 @@ void GameScene::Draw()
             m_MiniMapItemPositions.push_back(item.placement.position);
         }
     }
-    const auto* slimes = Master::mpGameManager->GetSlimeManager();
-    slimes->CollectActivePositions(m_MiniMapSlimePositions);
-    m_pMiniMap->SetCenterPos(m_pPlayer->GetPosition());
-    m_pMiniMap->SetHorizontalAngle(m_Camera.GetYaw());
-    m_pMiniMap->PreparePaintAreas(m_Stage.GetPaintMapRuns());
+    if (!Game::HIDE_UI)
+    {
+        const auto* slimes = Master::mpGameManager->GetSlimeManager();
+        slimes->CollectActivePositions(m_MiniMapSlimePositions);
+        m_pMiniMap->SetCenterPos(m_pPlayer->GetPosition());
+        m_pMiniMap->SetHorizontalAngle(m_Camera.GetYaw());
+        m_pMiniMap->PreparePaintAreas(m_Stage.GetPaintMapRuns());
+    }
 
     // --------------------------------------------
     // シャドウマップのバインド解除
