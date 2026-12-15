@@ -14,6 +14,8 @@ using namespace Game;
 namespace
 {
     constexpr VECTOR VACUUM_SHAKE_STRENGTH = { 0.015f, 0.02f, 0.015f };    // 吸引時に継続的にカメラを揺らす際の強さ
+    constexpr VECTOR PLAYER_START_POS = { 40.0f,10.0f,30.0f };
+    constexpr VECTOR PLAYER_START_DIR = { 0.0f,0.0f, -1.0f };
 }
 
 // ============================================
@@ -153,7 +155,8 @@ void GameScene::Initialize()
     // プレイヤーのセットアップ
     // ============================================
     m_pPlayer = new PlayerObject();
-    m_pPlayer->SetPosition(VGet(0.0f, 10.0f, 0.0f));
+    m_pPlayer->SetPosition(PLAYER_START_POS);
+    m_pPlayer->SetDirection(PLAYER_START_DIR);
     m_pPlayer->Init();
     m_pPlayer->SetIsWriteShadow(true);  // シャドウ書き込みON
 
@@ -167,7 +170,7 @@ void GameScene::Initialize()
     m_Camera.SetControlMode(Camera::CONTROL_MODE::TPS); //TPSモードに
     m_Camera.SetTPSDistance(10.0f);
     m_Camera.SetCameraClip(0.1f, 250.0f);
-
+    m_Camera.SetYaw(230.0f);
 
     // ============================================
     // シャドウのセットアップ
@@ -237,27 +240,32 @@ void GameScene::Initialize()
 
     // 大・小それぞれにジャンプ型とシューター型を1体ずつ混ぜる。
     const auto spawnGroup = [&](SlimeDef::SLIME_SPLIT_PHASE phase, int count)
-    {
-        SlimeDef::SlimeSpawnParams spawn;
-        spawn.position = VGet(0.0f, 10.0f, 0.0f);
-        spawn.splitPhase = phase;
-        spawn.color = 0;
-        for (int i = 0; i < count; ++i)
         {
-            spawn.type = SlimeDef::SLIME_TYPE::NORMAL;
-            if (i == 0)
+            SlimeDef::SlimeSpawnParams spawn;
+            spawn.splitPhase = phase;
+            spawn.color = 0;
+            const float RandPosMax = 15.0f;
+            const float RandPosMin = -15.0f;
+            for (int i = 0; i < count; ++i)
             {
-                spawn.type = SlimeDef::SLIME_TYPE::JUMP;
+                VECTOR randPos = VGet(Helper::Math::RandRange(RandPosMin, RandPosMax), Helper::Math::RandRange(RandPosMin, RandPosMax), Helper::Math::RandRange(RandPosMin, RandPosMax));
+                randPos.y = 0.0f;
+                spawn.position = VGet(0.0f, 10.0f, 0.0f);
+                spawn.position = VAdd(spawn.position, randPos);
+                spawn.type = SlimeDef::SLIME_TYPE::NORMAL;
+                if (i == 0)
+                {
+                    spawn.type = SlimeDef::SLIME_TYPE::JUMP;
+                }
+                else if (i == 1)
+                {
+                    spawn.type = SlimeDef::SLIME_TYPE::SHOOTING;
+                }
+                Master::mpGameManager->GetSlimeManager()->SpawnSlime(spawn);
             }
-            else if (i == 1)
-            {
-                spawn.type = SlimeDef::SLIME_TYPE::SHOOTING;
-            }
-            Master::mpGameManager->GetSlimeManager()->SpawnSlime(spawn);
-        }
-    };
-    spawnGroup(SlimeDef::SLIME_SPLIT_PHASE::PHASE_3, 105);
-    spawnGroup(SlimeDef::SLIME_SPLIT_PHASE::PHASE_0, 10);
+        };
+    spawnGroup(SlimeDef::SLIME_SPLIT_PHASE::PHASE_3, 70);
+    spawnGroup(SlimeDef::SLIME_SPLIT_PHASE::PHASE_0, 20);
 
     //
     // BGM再生
@@ -429,13 +437,27 @@ void GameScene::Draw()
     m_pMiniMap->SetCenterPos(m_pPlayer->GetPosition());
     m_pMiniMap->SetHorizontalAngle(m_Camera.GetYaw());
     m_pMiniMap->PreparePaintAreas(m_Stage.GetPaintMapRuns());
+
+    // --------------------------------------------
+    // シャドウマップのバインド解除
+    // --------------------------------------------
+    m_ShadowMap.ShadowMapUnbind();
+
+    m_Stage.DrawPaint();    // 落書きが影で見えづらくなってしまうので、影の影響を受けないようにする
+
+    // --------------------------------------------
+    // シャドウマップのバインド
+    // --------------------------------------------
+    m_ShadowMap.ShadowMapBind();
     Scene::Draw();
 
     // --------------------------------------------
     // シャドウマップのバインド解除
     // --------------------------------------------
     m_ShadowMap.ShadowMapUnbind();
-    m_Stage.DrawPaint();    // 落書きが影で見えづらくなってしまうので、影の影響を受けないようにする
+
+
+
     Master::mpGameManager->GetSlimeManager()->DrawPaintShots();
     VacuumTool::DrawLaunchGuide(*Master::mpGameManager->GetSlimeManager());
     DrawItems();

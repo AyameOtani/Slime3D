@@ -67,6 +67,8 @@ public:
     float GetMouseSensitivity()const { return m_MouseSensitivity; }                             // マウス感度の取得
 	float GetPitch()const { return m_Pitch; }                                                           // TPS操作時の上下角度取得
 	float GetYaw()const { return m_Yaw; }                                                               // TPS操作時の左右角度取得
+    void SetYaw(float deg) { m_Yaw = Helper::Math::DegToRad(deg); }     
+    void SetPitch(float deg) { m_Pitch = Helper::Math::DegToRad(deg); }     
 
     // カメラの向きを取得する
     VECTOR GetLookForward()const {
