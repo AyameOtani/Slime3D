@@ -17,6 +17,8 @@
 class Utility
 {
 public: // 定数定義
+    static const bool IS_DEBUG = false;	// Imguiを表示するか
+
 	static const int SCREEN_WIDTH = 1920;  // 画面の幅
 	static const int SCREEN_HEIGHT = 1080; // 画面の高さ
 };

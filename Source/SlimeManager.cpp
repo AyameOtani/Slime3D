@@ -184,11 +184,11 @@ void SlimeManager::ProcessReturnRequests()
         return;
     }
 
-    Master::mpDebugger->BeginDebugWindow(u8"スライムプール",0);
-    Master::mpDebugger->DG_BulletTextValue(u8"現在出現しているスライム数：", INT_CAST(m_SpawnedSlimes.size()));
-    Master::mpDebugger->DG_BulletTextValue(u8"現在のプール内の生成数：", INT_CAST(m_pSlimePool->get_CrntCreateNum()));
-    Master::mpDebugger->DG_BulletTextValue(u8"捕獲数：", m_CapturedCount);
-    Master::mpDebugger->EndDebugWindow();
+    //Master::mpDebugger->BeginDebugWindow(u8"スライムプール",0);
+    //Master::mpDebugger->DG_BulletTextValue(u8"現在出現しているスライム数：", INT_CAST(m_SpawnedSlimes.size()));
+    //Master::mpDebugger->DG_BulletTextValue(u8"現在のプール内の生成数：", INT_CAST(m_pSlimePool->get_CrntCreateNum()));
+    //Master::mpDebugger->DG_BulletTextValue(u8"捕獲数：", m_CapturedCount);
+    //Master::mpDebugger->EndDebugWindow();
 
 
     //

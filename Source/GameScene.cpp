@@ -297,17 +297,17 @@ void GameScene::Update()
     double paintableArea = coverage.paintableArea;
 
 
-    Master::mpDebugger->BeginDebugWindow(u8"ペイント", 0);
-    Master::mpDebugger->DG_BulletTextValue(u8"塗ることが可能な範囲：", paintableArea);
-    Master::mpDebugger->DG_BulletTextValue(u8"塗った範囲：", dirtyArea);
-    Master::mpDebugger->EndDebugWindow();
+    //Master::mpDebugger->BeginDebugWindow(u8"ペイント", 0);
+    //Master::mpDebugger->DG_BulletTextValue(u8"塗ることが可能な範囲：", paintableArea);
+    //Master::mpDebugger->DG_BulletTextValue(u8"塗った範囲：", dirtyArea);
+    //Master::mpDebugger->EndDebugWindow();
 
 
-    Master::mpDebugger->BeginDebugWindow(u8"プレイヤー", 0);
-    Master::mpDebugger->DG_BulletTextValue(u8"位置：", m_pPlayer->GetPosition());
-    Master::mpDebugger->EndDebugWindow();
+    //Master::mpDebugger->BeginDebugWindow(u8"プレイヤー", 0);
+    //Master::mpDebugger->DG_BulletTextValue(u8"位置：", m_pPlayer->GetPosition());
+    //Master::mpDebugger->EndDebugWindow();
 
-    
+    //
     // --------------------------------------------
     // ステージを更新する  山本
     // --------------------------------------------
