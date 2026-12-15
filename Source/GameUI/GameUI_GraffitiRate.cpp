@@ -51,6 +51,8 @@ namespace
     constexpr int CAPTURED_Y = 31;
     constexpr int UNIT_GAP = 6;
     constexpr int UNIT_BASELINE_ADJUST = 4; // ƒTƒCƒY‚ªˆÙ‚È‚é”Žš‚Æu•Cv‚Ì‰º’[‚ð‚»‚ë‚¦‚é
+
+    constexpr double PAINTABLE_AREA_SCALE = 0.5; // “h‚é‚±‚Æ‚ª‰Â”\‚È–ÊÏ‚Ì•â³”{—¦
 }
 
 
@@ -110,9 +112,13 @@ void GameUI_GraffitiRate::Update()
     // “h‚ç‚ê‚½”ÍˆÍ‚Ìî•ñ
     const auto coverage = stage->GetPaintCoverage();
 
+
+    // 100%‚És‚­‚±‚Æ‚ª–³‚¢‚Ì‚ÅAˆê’U‚±‚±‚Å•â³‚·‚é
+    const double paintableArea = coverage.paintableArea * PAINTABLE_AREA_SCALE;
+
     // —Ž‘‚«—¦‚ðŒvŽZ
-    m_GraffitiRate = coverage.paintableArea > 0.0
-        ? std::clamp(coverage.dirtyArea / coverage.paintableArea, 0.0, 1.0)
+    m_GraffitiRate = paintableArea > 0.0
+        ? std::clamp(coverage.dirtyArea / paintableArea, 0.0, 1.0)
         : 0.0;
 }
 
