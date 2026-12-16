@@ -51,15 +51,22 @@ namespace Game::Item
     };
 
     inline const StageLayout STAGE_LAYOUTS[] = {
+        { "Resource\\Stage\\stage1men.mqo", {
+            { Type::SpeedBoots, {  12.0f, -1.0f, -10.0f } },
+            { Type::SpeedBoots, { -16.0f, -1.0f, -6.3f } },
+            { Type::WideNozzle, { -20.0f,  0.0f,  13.0f } },
+            { Type::WideNozzle, { -2.0f,   0.0f, 28.0f } },
+            { Type::OmniVacuum, {  14.0f,  5.0f,  18.0f  } },
+        } },
         { "Resource\\Stage\\stage2men.mqo", {
-            //{ Type::SpeedBoots, {  20.0f, -1.0f, -23.0f } },
-            //{ Type::SpeedBoots, { -23.0f, -1.0f,  49.0f } },
-            //{ Type::SpeedBoots, {  42.0f, -1.0f,  24.0f } },
-            //{ Type::WideNozzle, { -6.0f,  -1.0f,  10.0f } },
-            //{ Type::WideNozzle, {  40.0f, -1.0f,  41.0f } },
-            //{ Type::WideNozzle, { -23.0f, -1.0f, -23.0f } },
-            //{ Type::OmniVacuum, {  0.0f,  -1.0f,  35.0f } },
-            //{ Type::OmniVacuum, {  21.0f, -1.0f, -7.0f  } },
+            { Type::SpeedBoots, {  20.0f, -1.0f, -23.0f } },
+            { Type::SpeedBoots, { -23.0f, -1.0f,  49.0f } },
+            { Type::SpeedBoots, {  42.0f, -1.0f,  24.0f } },
+            { Type::WideNozzle, { -6.0f,  -1.0f,  10.0f } },
+            { Type::WideNozzle, {  40.0f, -1.0f,  41.0f } },
+            { Type::WideNozzle, { -23.0f, -1.0f, -23.0f } },
+            { Type::OmniVacuum, {  0.0f,  -1.0f,  35.0f } },
+            { Type::OmniVacuum, {  21.0f, -1.0f, -7.0f  } },
         } },
     };
 }

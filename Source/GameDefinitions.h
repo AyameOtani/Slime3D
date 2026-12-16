@@ -10,7 +10,7 @@ namespace Game
 {
 	static constexpr float SHADOW_SIZE_X = 4096.0f;
 	static constexpr float SHADOW_SIZE_Y = 4096.0f;
-	static constexpr bool HIDE_UI = true;	// UI•\Ž¦‚µ‚È‚¢‚©
+	static constexpr bool HIDE_UI = false;	// UI•\Ž¦‚µ‚È‚¢‚©
 
 	struct BoxCollider
 	{

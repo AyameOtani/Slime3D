@@ -16,6 +16,7 @@ namespace
     constexpr VECTOR VACUUM_SHAKE_STRENGTH = { 0.015f, 0.02f, 0.015f };    // 吸引時に継続的にカメラを揺らす際の強さ
     constexpr VECTOR PLAYER_START_POS = { 00.0f,10.0f,0.0f };
     constexpr VECTOR PLAYER_START_DIR = { 0.0f,0.0f, -1.0f };
+    constexpr const char* STAGE_FAILE = "Resource\\Stage\\stage1men.mqo";
 }
 
 // ============================================
@@ -203,7 +204,7 @@ void GameScene::Initialize()
     // ステージの読み込み。見た目・当たり判定・塗装をStageで管理する。
     //
     const float STAGE_SCALE = 1.0f;
-    const char* stagePath = "Resource\\Stage\\stage3men.mqo";
+    const char* stagePath = STAGE_FAILE;
     if (!m_Stage.Initialize(stagePath, STAGE_SCALE))
     {
         // 真っ黒な画面で終了しないよう、読み込み失敗の理由を表示する。
@@ -265,8 +266,8 @@ void GameScene::Initialize()
                 Master::mpGameManager->GetSlimeManager()->SpawnSlime(spawn);
             }
         };
-    spawnGroup(SlimeDef::SLIME_SPLIT_PHASE::PHASE_3, 50);
-    spawnGroup(SlimeDef::SLIME_SPLIT_PHASE::PHASE_0, 8);
+    spawnGroup(SlimeDef::SLIME_SPLIT_PHASE::PHASE_3, 100);
+    spawnGroup(SlimeDef::SLIME_SPLIT_PHASE::PHASE_0, 6);
 
     //
     // BGM再生
